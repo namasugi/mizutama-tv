@@ -144,7 +144,7 @@
     <string name="reconnect_confirm_enable_a11y">%1$s の再接続補助をオンにする</string>
 
     <string name="reconnect_on_title">再接続の補助はオン</string>
-    <string name="reconnect_on_body">この画面は閉じて大丈夫です。\niPhone の水玉リモコンで、左上の\n接続マークから状態を確認できます。</string>
+    <string name="reconnect_on_body">iPhone で水玉リモコンを開き、\n「自動切り替え」の「ボタン操作」を\n確認してください。</string>
     <string name="reconnect_on_test_keys">左右キーを試す</string>
     <string name="reconnect_on_disable">補助をオフにする</string>
 
@@ -165,10 +165,21 @@
     <string name="reconnect_status_perm_missing">権限がオフのため、補助を一時停止中です</string>
     <string name="reconnect_status_no_ble">このテレビは非対応のため、補助を使えません</string>
     <string name="reconnect_status_unsupported_os">この Android 版は非対応です</string>
-    <string name="reconnect_status_requesting">接続を1回だけ確認しています</string>
-    <string name="reconnect_status_hid_only">機器を検出しました。入力は左右キーで確認できます</string>
-    <string name="reconnect_status_not_found">対象が見つかりませんでした</string>
-    <string name="reconnect_status_connect_failed">接続確認できませんでした</string>
+    <string name="reconnect_status_requesting">Bluetooth に接続中です</string>
+    <string name="reconnect_status_requesting_15s">Bluetooth に接続中です（最長15秒）</string>
+    <string name="reconnect_status_discovering">接続しました。入力機能を確認中です</string>
+    <string name="reconnect_status_hid_only">入力機能が見つかりました。左右キーを試せます</string>
+    <string name="reconnect_status_hid_not_found">接続しましたが、入力機能を確認できません</string>
+    <string name="reconnect_status_connect_timeout">接続が時間切れになりました</string>
+    <string name="reconnect_status_connect_timeout_15s">15秒以内に接続できませんでした</string>
+    <string name="reconnect_status_discovery_timeout">入力機能の確認が時間切れになりました</string>
+    <string name="reconnect_status_discovery_disconnected">入力機能の確認中に接続が切れました</string>
+    <string name="reconnect_status_discovery_disconnected_code">入力確認中に切断されました（%1$d）</string>
+    <string name="reconnect_status_discovery_failed">入力機能の確認に失敗しました</string>
+    <string name="reconnect_status_discovery_failed_code">入力確認に失敗しました（%1$d）</string>
+    <string name="reconnect_status_not_found">前回の接続を確認できませんでした</string>
+    <string name="reconnect_status_connect_failed">Bluetooth に接続できませんでした</string>
+    <string name="reconnect_status_connect_failed_code">Bluetooth に接続できませんでした（%1$d）</string>
     <string name="reconnect_status_target_unbonded">ペア設定が解除されたためオフになりました</string>
 
     <string name="reconnect_issue_unsupported_title">非対応のテレビ</string>

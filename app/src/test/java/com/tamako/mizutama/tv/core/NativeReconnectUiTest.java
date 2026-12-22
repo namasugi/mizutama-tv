@@ -640,4 +640,145 @@ public class NativeReconnectUiTest {
         assertTrue(NativeReconnectUiHelper.shouldResetReconnectKeyProgress(gen1, unbonded));
         assertTrue(NativeReconnectUiHelper.shouldResetReconnectKeyProgress(gen1, null));
     }
+
+    @Test
+    public void distinguishesConnectionStagesTimeoutsGattCodesAndDiscoveryDisconnect() {
+        // Pre-connect in-progress: only MANUAL uses 15s notice; auto remains generic REQUESTING.
+        Status manualConnecting = new Status(Availability.AVAILABLE, true, true, false, true,
+                "AA:BB:CC:DD:EE:11", 1L, LastResult.REQUESTING, TriggerSource.MANUAL, 0,
+                DisableReason.NONE, true, false);
+        Status scanConnecting = new Status(Availability.AVAILABLE, true, true, false, true,
+                "AA:BB:CC:DD:EE:11", 1L, LastResult.REQUESTING, TriggerSource.SCAN_FIRST_MATCH, 0,
+                DisableReason.NONE, true, false);
+        Status aclConnecting = new Status(Availability.AVAILABLE, true, true, false, true,
+                "AA:BB:CC:DD:EE:11", 1L, LastResult.REQUESTING, TriggerSource.ACL_CONNECTED, 0,
+                DisableReason.NONE, true, false);
+        assertEquals(StatusNotice.CONNECTING_MANUAL_15S, NativeReconnectUiHelper.classifyStatusNotice(manualConnecting));
+        assertEquals(StatusNotice.REQUESTING, NativeReconnectUiHelper.classifyStatusNotice(scanConnecting));
+        assertEquals(StatusNotice.REQUESTING, NativeReconnectUiHelper.classifyStatusNotice(aclConnecting));
+
+        // Post-connect discovery in-progress shows DISCOVERING regardless of trigger.
+        Status manualDiscovering = new Status(Availability.AVAILABLE, true, true, false, true,
+                "AA:BB:CC:DD:EE:11", 1L, LastResult.REQUESTING, TriggerSource.MANUAL, 0,
+                DisableReason.NONE, true, true);
+        Status autoDiscovering = new Status(Availability.AVAILABLE, true, true, false, true,
+                "AA:BB:CC:DD:EE:11", 1L, LastResult.REQUESTING, TriggerSource.SCAN_FIRST_MATCH, 0,
+                DisableReason.NONE, true, true);
+        assertEquals(StatusNotice.DISCOVERING, NativeReconnectUiHelper.classifyStatusNotice(manualDiscovering));
+        assertEquals(StatusNotice.DISCOVERING, NativeReconnectUiHelper.classifyStatusNotice(autoDiscovering));
+
+        // Backward-compatible 12-arg constructor defaults discovering=false; finished status clears discovering.
+        Status legacyStatus = statusOf(Availability.AVAILABLE, true, true, true,
+                "AA:BB:CC:DD:EE:11", LastResult.REQUESTING, DisableReason.NONE);
+        assertFalse(legacyStatus.isDiscovering());
+        Status finishedDiscoveringFalse = new Status(Availability.AVAILABLE, true, true, false, false,
+                "AA:BB:CC:DD:EE:11", 1L, LastResult.HID_SERVICE_FOUND, TriggerSource.MANUAL, 0,
+                DisableReason.NONE, true, true);
+        assertFalse(finishedDiscoveringFalse.isDiscovering());
+
+        // App-side timeouts distinguish manual 15s vs auto/non-manual vs discovery stage.
+        assertEquals(StatusNotice.CONNECT_TIMEOUT_MANUAL_15S, NativeReconnectUiHelper.classifyStatusNotice(
+                new Status(Availability.AVAILABLE, true, true, false, false, "AA:BB:CC:DD:EE:11",
+                        1L, LastResult.CONNECT_TIMEOUT, TriggerSource.MANUAL, 0, DisableReason.NONE, true)));
+        assertEquals(StatusNotice.CONNECT_TIMEOUT, NativeReconnectUiHelper.classifyStatusNotice(
+                new Status(Availability.AVAILABLE, true, true, false, false, "AA:BB:CC:DD:EE:11",
+                        1L, LastResult.CONNECT_TIMEOUT, TriggerSource.SCAN_FIRST_MATCH, 0, DisableReason.NONE, true)));
+        assertEquals(StatusNotice.CONNECT_TIMEOUT, NativeReconnectUiHelper.classifyStatusNotice(
+                new Status(Availability.AVAILABLE, true, true, false, false, "AA:BB:CC:DD:EE:11",
+                        1L, LastResult.CONNECT_TIMEOUT, TriggerSource.ACL_CONNECTED, 0, DisableReason.NONE, true)));
+        assertEquals(StatusNotice.CONNECT_TIMEOUT, NativeReconnectUiHelper.classifyStatusNotice(
+                new Status(Availability.AVAILABLE, true, true, false, false, "AA:BB:CC:DD:EE:11",
+                        1L, LastResult.CONNECT_TIMEOUT, TriggerSource.NONE, 0, DisableReason.NONE, true)));
+        assertEquals(StatusNotice.DISCOVERY_TIMEOUT, NativeReconnectUiHelper.classifyStatusNotice(
+                new Status(Availability.AVAILABLE, true, true, false, false, "AA:BB:CC:DD:EE:11",
+                        1L, LastResult.DISCOVERY_TIMEOUT, TriggerSource.MANUAL, 0, DisableReason.NONE, true)));
+
+        // Discovery disconnect, discovery failure, HID absent, and HID found remain distinct.
+        assertEquals(StatusNotice.DISCONNECTED_DURING_DISCOVERY, NativeReconnectUiHelper.classifyStatusNotice(
+                new Status(Availability.AVAILABLE, true, true, false, false, "AA:BB:CC:DD:EE:11",
+                        1L, LastResult.DISCONNECTED_DURING_DISCOVERY, TriggerSource.MANUAL, 0, DisableReason.NONE, true)));
+        assertEquals(StatusNotice.DISCOVERY_FAILED, NativeReconnectUiHelper.classifyStatusNotice(
+                new Status(Availability.AVAILABLE, true, true, false, false, "AA:BB:CC:DD:EE:11",
+                        1L, LastResult.DISCOVERY_FAILED, TriggerSource.MANUAL, 133, DisableReason.NONE, true)));
+        assertEquals(StatusNotice.HID_SERVICE_NOT_FOUND, NativeReconnectUiHelper.classifyStatusNotice(
+                new Status(Availability.AVAILABLE, true, true, false, false, "AA:BB:CC:DD:EE:11",
+                        1L, LastResult.HID_SERVICE_NOT_FOUND, TriggerSource.MANUAL, 0, DisableReason.NONE, true)));
+        assertEquals(StatusNotice.HID_FOUND_NOT_KEY_VERIFIED, NativeReconnectUiHelper.classifyStatusNotice(
+                new Status(Availability.AVAILABLE, true, true, false, false, "AA:BB:CC:DD:EE:11",
+                        1L, LastResult.HID_SERVICE_FOUND, TriggerSource.MANUAL, 0, DisableReason.NONE, true)));
+
+        // Legacy PEER_NOT_FOUND with code 0 does not expose a code or guess time/stage.
+        assertEquals(StatusNotice.PEER_NOT_FOUND, NativeReconnectUiHelper.classifyStatusNotice(
+                new Status(Availability.AVAILABLE, true, true, false, false, "AA:BB:CC:DD:EE:11",
+                        1L, LastResult.PEER_NOT_FOUND, TriggerSource.MANUAL, 0, DisableReason.NONE, true)));
+        assertFalse(NativeReconnectUiHelper.isDisplayableGattStatusCode(LastResult.PEER_NOT_FOUND, 0));
+
+        // Only valid non-zero Android GATT/HCI codes on GATT outcomes may be shown.
+        assertTrue(NativeReconnectUiHelper.isDisplayableGattStatusCode(LastResult.PEER_NOT_FOUND, 8));
+        assertTrue(NativeReconnectUiHelper.isDisplayableGattStatusCode(LastResult.PEER_NOT_FOUND, 62));
+        assertTrue(NativeReconnectUiHelper.isDisplayableGattStatusCode(LastResult.CONNECT_FAILED, 133));
+        assertTrue(NativeReconnectUiHelper.isDisplayableGattStatusCode(LastResult.CONNECT_FAILED, 257));
+        assertTrue(NativeReconnectUiHelper.isDisplayableGattStatusCode(LastResult.DISCOVERY_FAILED, 133));
+        assertTrue(NativeReconnectUiHelper.isDisplayableGattStatusCode(LastResult.DISCONNECTED_DURING_DISCOVERY, 19));
+        assertFalse(NativeReconnectUiHelper.isDisplayableGattStatusCode(LastResult.DISCONNECTED_DURING_DISCOVERY, 0));
+        assertFalse(NativeReconnectUiHelper.isDisplayableGattStatusCode(LastResult.CONNECT_FAILED, -1));
+        assertFalse(NativeReconnectUiHelper.isDisplayableGattStatusCode(LastResult.CONNECT_FAILED, 258));
+        assertFalse(NativeReconnectUiHelper.isDisplayableGattStatusCode(LastResult.ACL_ONLY_MONITORING, 2));
+        assertFalse(NativeReconnectUiHelper.isDisplayableGattStatusCode(LastResult.PERMISSION_DENIED, 5));
+        assertFalse(NativeReconnectUiHelper.isDisplayableGattStatusCode(LastResult.CONNECT_TIMEOUT, 8));
+        assertFalse(NativeReconnectUiHelper.isDisplayableGattStatusCode(LastResult.DISCOVERY_TIMEOUT, 8));
+
+        // Existing priority order: permission, BT off, unbonded, and ACL_ONLY override failure outcomes.
+        assertEquals(StatusNotice.MISSING_PERMISSION, NativeReconnectUiHelper.classifyStatusNotice(
+                new Status(Availability.MISSING_PERMISSION, true, false, false, false, "AA:BB:CC:DD:EE:11",
+                        1L, LastResult.DISCONNECTED_DURING_DISCOVERY, TriggerSource.MANUAL, 19, DisableReason.NONE, true)));
+        assertEquals(StatusNotice.BLUETOOTH_OFF, NativeReconnectUiHelper.classifyStatusNotice(
+                new Status(Availability.BLUETOOTH_OFF, true, false, false, false, "AA:BB:CC:DD:EE:11",
+                        1L, LastResult.CONNECT_TIMEOUT, TriggerSource.MANUAL, 0, DisableReason.NONE, true)));
+        assertEquals(StatusNotice.ACL_ONLY, NativeReconnectUiHelper.classifyStatusNotice(
+                new Status(Availability.AVAILABLE, true, false, false, false, "AA:BB:CC:DD:EE:11",
+                        1L, LastResult.DISCONNECTED_DURING_DISCOVERY, TriggerSource.MANUAL, 0, DisableReason.NONE, true)));
+    }
+
+    @Test
+    public void detectsDiscoveringTransitionInStatusSnapshotComparison() {
+        Status connecting = new Status(Availability.AVAILABLE, true, true, false, true,
+                "AA:BB:CC:DD:EE:11", 1L, LastResult.REQUESTING, TriggerSource.MANUAL, 0,
+                DisableReason.NONE, true, false);
+        Status discovering = new Status(Availability.AVAILABLE, true, true, false, true,
+                "AA:BB:CC:DD:EE:11", 1L, LastResult.REQUESTING, TriggerSource.MANUAL, 0,
+                DisableReason.NONE, true, true);
+        Status discoveringCopy = new Status(Availability.AVAILABLE, true, true, false, true,
+                "AA:BB:CC:DD:EE:11", 1L, LastResult.REQUESTING, TriggerSource.MANUAL, 0,
+                DisableReason.NONE, true, true);
+
+        assertFalse(NativeReconnectUiHelper.isSameStatusSnapshot(connecting, discovering));
+        assertTrue(NativeReconnectUiHelper.isSameStatusSnapshot(discovering, discoveringCopy));
+    }
+
+    @Test
+    public void suppressesNewStageAndFailureNotesOnKeyTestAfterAnyKeyReceived() {
+        StatusNotice[] stageAndFailureNotices = {
+                StatusNotice.CONNECTING_MANUAL_15S,
+                StatusNotice.DISCOVERING,
+                StatusNotice.HID_SERVICE_NOT_FOUND,
+                StatusNotice.CONNECT_TIMEOUT,
+                StatusNotice.CONNECT_TIMEOUT_MANUAL_15S,
+                StatusNotice.DISCOVERY_TIMEOUT,
+                StatusNotice.DISCOVERY_FAILED,
+                StatusNotice.DISCONNECTED_DURING_DISCOVERY
+        };
+        for (StatusNotice notice : stageAndFailureNotices) {
+            assertFalse(NativeReconnectUiHelper.shouldSuppressStatusNoteForKeyTest(notice, false, false));
+            assertTrue(NativeReconnectUiHelper.shouldSuppressStatusNoteForKeyTest(notice, true, false));
+            assertTrue(NativeReconnectUiHelper.shouldSuppressStatusNoteForKeyTest(notice, false, true));
+            assertTrue(NativeReconnectUiHelper.shouldSuppressStatusNoteForKeyTest(notice, true, true));
+        }
+        assertFalse(NativeReconnectUiHelper.shouldSuppressStatusNoteForKeyTest(
+                StatusNotice.BLUETOOTH_OFF, true, true));
+        assertFalse(NativeReconnectUiHelper.shouldSuppressStatusNoteForKeyTest(
+                StatusNotice.MISSING_PERMISSION, true, false));
+        assertFalse(NativeReconnectUiHelper.shouldSuppressStatusNoteForKeyTest(
+                StatusNotice.TARGET_UNBONDED, true, true));
+    }
 }

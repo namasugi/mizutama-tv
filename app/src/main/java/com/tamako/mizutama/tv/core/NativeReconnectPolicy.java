@@ -21,10 +21,12 @@ import com.tamako.mizutama.tv.core.NativeReconnectState.TriggerSource;
  * - Reconciling unchanged scan registration never overwrites the last outcome with MONITORING.
  * - onServiceChanged never triggers overlapping discoverServices(); at most 1 rediscovery runs
  *   after the initial discovery completes (including within a short post-discovery grace window),
- *   strictly bounded by GATT_TIMEOUT_MS total.
+ *   strictly bounded by the attempt's timeout limit (GATT_TIMEOUT_MS, or MANUAL_GATT_TIMEOUT_MS
+ *   for user-requested checks).
  */
 public final class NativeReconnectPolicy {
     public static final long GATT_TIMEOUT_MS = 5_000L;
+    public static final long MANUAL_GATT_TIMEOUT_MS = 15_000L;
     public static final long GO_ASYNC_SAFETY_TIMEOUT_MS = 5_500L;
     public static final long SERVICE_CHANGE_GRACE_MS = 500L;
     public static final long AUTO_COOLDOWN_MS = 15_000L;
@@ -131,6 +133,7 @@ public final class NativeReconnectPolicy {
     private long activeAttemptId;
     private long nextAttemptId;
     private long activeStartedAtMs = UNSET;
+    private long activeTimeoutMs = GATT_TIMEOUT_MS;
     private int activeRediscoveryCount;
     private boolean activeDiscoverRequested;
     private boolean activeDiscoverInFlight;
@@ -423,8 +426,23 @@ public final class NativeReconnectPolicy {
     }
 
     /**
+     * Evaluates a user-initiated check started directly from the TV UI.
+     * Delegates to {@link #evaluateTrigger} as MANUAL and extends only that attempt's
+     * total connect+discovery timeout to {@link #MANUAL_GATT_TIMEOUT_MS}.
+     */
+    public TriggerDecision evaluateUserRequestedCheck(String address, long nowMs, long eventGeneration) {
+        TriggerDecision decision = evaluateTrigger(TriggerSource.MANUAL, address, nowMs, eventGeneration);
+        if (decision.isAllowed()) {
+            this.activeTimeoutMs = MANUAL_GATT_TIMEOUT_MS;
+        }
+        return decision;
+    }
+
+    /**
      * Evaluates whether a trigger (scan FIRST_MATCH, ACL_CONNECTED, or MANUAL) may start
      * a single short GATT HID check right now.
+     * Always sets the attempt timeout to {@link #GATT_TIMEOUT_MS}; only
+     * {@link #evaluateUserRequestedCheck} extends a single UI-initiated attempt to 15s.
      */
     public TriggerDecision evaluateTrigger(TriggerSource source, String address, long nowMs, long eventGeneration) {
         if (source == null || source == TriggerSource.NONE) {
@@ -484,6 +502,7 @@ public final class NativeReconnectPolicy {
         this.activeAttempt = true;
         this.activeAttemptId = this.nextAttemptId;
         this.activeStartedAtMs = safeNow;
+        this.activeTimeoutMs = GATT_TIMEOUT_MS;
         this.activeRediscoveryCount = 0;
         this.activeDiscoverRequested = false;
         this.activeDiscoverInFlight = false;
@@ -531,7 +550,7 @@ public final class NativeReconnectPolicy {
      * - While discovery is in flight: first notification defers a single rediscovery until
      *   initial discovery completes; subsequent notifications are ignored.
      * - During short post-discovery grace window: starts the single rediscovery immediately.
-     * - At/after total 5s timeout: returns EXPIRED.
+     * - At/after the attempt's timeout limit: returns EXPIRED.
      */
     public ServiceChangedAction onServiceChanged(long attemptGeneration, long attemptId, long nowMs) {
         if (!isCurrentAttempt(attemptGeneration, attemptId) || !activeDiscoverRequested) {
@@ -555,6 +574,8 @@ public final class NativeReconnectPolicy {
             this.activeRediscoveryPending = false;
             this.activeRediscoveryCount += 1;
             this.activeDiscoverInFlight = true;
+            this.activePendingResult = null;
+            this.activePendingDetailCode = 0;
             return ServiceChangedAction.START_REDISCOVERY;
         }
         return ServiceChangedAction.IGNORE;
@@ -582,15 +603,17 @@ public final class NativeReconnectPolicy {
         this.activeDiscoverInFlight = false;
 
         if (activeRediscoveryCount == 0) {
-            this.activePendingResult = roundResult;
-            this.activePendingDetailCode = roundDetailCode;
-
             if (activeRediscoveryPending) {
                 this.activeRediscoveryPending = false;
                 this.activeRediscoveryCount = 1;
                 this.activeDiscoverInFlight = true;
+                this.activePendingResult = null;
+                this.activePendingDetailCode = 0;
                 return DiscoveryDecision.rediscover();
             }
+
+            this.activePendingResult = roundResult;
+            this.activePendingDetailCode = roundDetailCode;
 
             if (gattSuccess) {
                 long graceMs = Math.min(SERVICE_CHANGE_GRACE_MS, getRemainingTimeoutMs(attemptGeneration, attemptId, nowMs));
@@ -613,7 +636,8 @@ public final class NativeReconnectPolicy {
             return 0L;
         }
         long elapsed = safeNow - activeStartedAtMs;
-        return elapsed >= GATT_TIMEOUT_MS ? 0L : (GATT_TIMEOUT_MS - elapsed);
+        long limit = activeTimeoutMs > 0L ? activeTimeoutMs : GATT_TIMEOUT_MS;
+        return elapsed >= limit ? 0L : (limit - elapsed);
     }
 
     public LastResult getPendingResultOrDefault(LastResult fallback) {
@@ -622,6 +646,30 @@ public final class NativeReconnectPolicy {
 
     public int getPendingDetailCodeOrDefault(int fallback) {
         return activePendingResult != null ? activePendingDetailCode : fallback;
+    }
+
+    /**
+     * Returns the outcome to record when the app-side deadline expires for the active attempt.
+     * Preserves any completed initial discovery result during the post-discovery grace window;
+     * otherwise distinguishes pre-connect timeout from post-connect discovery timeout.
+     */
+    public LastResult getTimeoutResult() {
+        if (activePendingResult != null) {
+            return activePendingResult;
+        }
+        return isDiscovering() ? LastResult.DISCOVERY_TIMEOUT : LastResult.CONNECT_TIMEOUT;
+    }
+
+    public int getTimeoutDetailCode() {
+        return activePendingResult != null ? activePendingDetailCode : 0;
+    }
+
+    public long getActiveTimeoutMs() {
+        return activeAttempt ? activeTimeoutMs : GATT_TIMEOUT_MS;
+    }
+
+    public boolean isDiscovering() {
+        return activeAttempt && activeDiscoverRequested;
     }
 
     public boolean isAttemptTimedOut(long attemptGeneration, long attemptId, long nowMs) {
@@ -635,12 +683,32 @@ public final class NativeReconnectPolicy {
         if (safeNow < activeStartedAtMs) {
             return true;
         }
-        return (safeNow - activeStartedAtMs) >= GATT_TIMEOUT_MS;
+        long limit = activeTimeoutMs > 0L ? activeTimeoutMs : GATT_TIMEOUT_MS;
+        return (safeNow - activeStartedAtMs) >= limit;
     }
 
     public boolean onAttemptFinished(long attemptGeneration, long attemptId, LastResult result, int detailCode) {
+        return onAttemptFinished(attemptGeneration, attemptId, result, detailCode, UNSET);
+    }
+
+    public boolean onAttemptFinished(long attemptGeneration, long attemptId, LastResult result, int detailCode,
+                                     long nowMs) {
         if (!activeAttempt || attemptGeneration != generation || attemptId != activeAttemptId) {
             return false;
+        }
+        boolean extendedManual = (lastTrigger == TriggerSource.MANUAL && activeTimeoutMs > GATT_TIMEOUT_MS);
+        long startedAt = activeStartedAtMs;
+        long timeoutLimit = activeTimeoutMs;
+        if (extendedManual && nowMs != UNSET && startedAt != UNSET) {
+            long safeNow = normalizeClock(nowMs);
+            if (safeNow >= startedAt && (lastClockMs == UNSET || safeNow >= lastClockMs)) {
+                long cappedEnd = startedAt + Math.min(safeNow - startedAt, timeoutLimit);
+                long candidateAnchor = cappedEnd - MANUAL_COOLDOWN_MS;
+                if (candidateAnchor > lastAttemptAtMs) {
+                    this.lastAttemptAtMs = candidateAnchor;
+                }
+                this.lastClockMs = safeNow;
+            }
         }
         clearActiveAttempt();
         this.lastResult = result != null ? result : LastResult.CONNECT_FAILED;
@@ -732,7 +800,8 @@ public final class NativeReconnectPolicy {
                 lastTrigger,
                 lastDetailCode,
                 lastDisableReason,
-                enabled && scanActive && matchLostSupported
+                enabled && scanActive && matchLostSupported,
+                isDiscovering()
         );
     }
 
@@ -775,6 +844,7 @@ public final class NativeReconnectPolicy {
         this.activeAttempt = false;
         this.activeAttemptId = 0L;
         this.activeStartedAtMs = UNSET;
+        this.activeTimeoutMs = GATT_TIMEOUT_MS;
         this.activeRediscoveryCount = 0;
         this.activeDiscoverRequested = false;
         this.activeDiscoverInFlight = false;

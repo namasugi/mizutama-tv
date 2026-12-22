@@ -21,6 +21,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.ParcelUuid;
 import android.os.Parcelable;
 import android.os.SystemClock;
 
@@ -53,12 +54,13 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * Guardrails:
  * - No foreground/background Service, notifications, Jobs, Alarms, internet, or input relay.
  * - Disabled until explicit enable(address) with a strictly verified BOND_BONDED LE/DUAL device.
- * - Uses PendingIntent address-filtered low-power FIRST_MATCH (+ MATCH_LOST when supported) scan
- *   fenced by a monotonic scanGeneration independent of config generation.
+ * - PendingIntent low-power FIRST_MATCH (+ MATCH_LOST when supported) scan filtered by
+ *   exact address AND HID service UUID (0x1812), fenced by a monotonic scanGeneration
+ *   independent of config generation.
  * - Never writes characteristics/CCCD, never calls disconnect(), never loops reconnects.
- * - One-shot connectGatt(..., false, cb, TRANSPORT_LE) with 5s hard total limit, 0.5s grace window
- *   for post-discovery onServiceChanged (max 1 rediscovery after initial discovery completes),
- *   and strictly single close()/PendingResult.finish().
+ * - One-shot connectGatt(..., false, cb, TRANSPORT_LE) with 5s auto / 15s user-initiated hard
+ *   total limit, 0.5s grace window for post-discovery onServiceChanged (max 1 rediscovery after
+ *   initial discovery completes), and strictly single close()/PendingResult.finish().
  * - Never logs device addresses, names, or keys.
  */
 public final class NativeReconnectController {
@@ -423,7 +425,7 @@ public final class NativeReconnectController {
             return getStatus();
         }
 
-        startOneShotAttemptIfAllowed(TriggerSource.MANUAL, lookup.device, gen, null);
+        startOneShotAttemptIfAllowed(TriggerSource.MANUAL, lookup.device, gen, null, true);
         return getStatus();
     }
 
@@ -646,7 +648,7 @@ public final class NativeReconnectController {
         }
 
         ArrayList<ScanResult> results = readScanResultsExtra(intent);
-        if (!containsMatchingConnectableAddress(results, target)) {
+        if (!containsMatchingConnectableHidAddress(results, target)) {
             return;
         }
 
@@ -669,7 +671,7 @@ public final class NativeReconnectController {
             return;
         }
 
-        startOneShotAttemptIfAllowed(TriggerSource.SCAN_FIRST_MATCH, lookup.device, eventGen, asyncProvider);
+        startOneShotAttemptIfAllowed(TriggerSource.SCAN_FIRST_MATCH, lookup.device, eventGen, asyncProvider, false);
     }
 
     @TargetApi(Build.VERSION_CODES.S)
@@ -724,7 +726,7 @@ public final class NativeReconnectController {
             return;
         }
 
-        startOneShotAttemptIfAllowed(TriggerSource.ACL_CONNECTED, lookup.device, gen, asyncProvider);
+        startOneShotAttemptIfAllowed(TriggerSource.ACL_CONNECTED, lookup.device, gen, asyncProvider, false);
     }
 
     void handleAclDisconnected(Intent intent) {
@@ -864,7 +866,10 @@ public final class NativeReconnectController {
 
         ScanFilter filter;
         try {
-            filter = new ScanFilter.Builder().setDeviceAddress(normalizedAddress).build();
+            filter = new ScanFilter.Builder()
+                    .setDeviceAddress(normalizedAddress)
+                    .setServiceUuid(ParcelUuid.fromString(HidUuidMatcher.HID_SERVICE_UUID_128))
+                    .build();
         } catch (RuntimeException e) {
             long currentNextScanGen;
             SuppressionState suppression;
@@ -972,7 +977,8 @@ public final class NativeReconnectController {
 
     @TargetApi(Build.VERSION_CODES.S)
     private void startOneShotAttemptIfAllowed(TriggerSource source, BluetoothDevice verifiedDevice,
-                                              long eventGeneration, AsyncTokenProvider asyncProvider) {
+                                              long eventGeneration, AsyncTokenProvider asyncProvider,
+                                              boolean userRequested) {
         if (!hasRequiredPermissions()) {
             markPermissionDenied();
             return;
@@ -990,7 +996,11 @@ public final class NativeReconnectController {
         GattSession session;
         SuppressionState suppressionToCommit;
         synchronized (lock) {
-            decision = policy.evaluateTrigger(source, address, nowMs(), eventGeneration);
+            if (userRequested && source == TriggerSource.MANUAL) {
+                decision = policy.evaluateUserRequestedCheck(address, nowMs(), eventGeneration);
+            } else {
+                decision = policy.evaluateTrigger(source, address, nowMs(), eventGeneration);
+            }
             if (!decision.isAllowed()) {
                 return;
             }
@@ -1017,8 +1027,8 @@ public final class NativeReconnectController {
                 timeoutFallbackDetail = 0;
             } else {
                 remainingTimeoutMs = policy.getRemainingTimeoutMs(session.generation, session.attemptId, nowMs());
-                timeoutFallbackResult = policy.getPendingResultOrDefault(LastResult.PEER_NOT_FOUND);
-                timeoutFallbackDetail = policy.getPendingDetailCodeOrDefault(0);
+                timeoutFallbackResult = policy.getTimeoutResult();
+                timeoutFallbackDetail = policy.getTimeoutDetailCode();
             }
         }
         if (remainingTimeoutMs < 0L) {
@@ -1036,8 +1046,8 @@ public final class NativeReconnectController {
                 LastResult timeoutResult;
                 int timeoutDetail;
                 synchronized (lock) {
-                    timeoutResult = policy.getPendingResultOrDefault(LastResult.PEER_NOT_FOUND);
-                    timeoutDetail = policy.getPendingDetailCodeOrDefault(0);
+                    timeoutResult = policy.getTimeoutResult();
+                    timeoutDetail = policy.getTimeoutDetailCode();
                 }
                 finishSession(session, timeoutResult, timeoutDetail);
             }
@@ -1143,8 +1153,8 @@ public final class NativeReconnectController {
         int timeoutDetail;
         synchronized (lock) {
             timedOut = policy.isAttemptTimedOut(session.generation, session.attemptId, nowMs);
-            timeoutResult = policy.getPendingResultOrDefault(LastResult.PEER_NOT_FOUND);
-            timeoutDetail = policy.getPendingDetailCodeOrDefault(0);
+            timeoutResult = policy.getTimeoutResult();
+            timeoutDetail = policy.getTimeoutDetailCode();
         }
         if (timedOut) {
             finishSession(session, timeoutResult, timeoutDetail);
@@ -1158,7 +1168,19 @@ public final class NativeReconnectController {
             return;
         }
         if (status != BluetoothGatt.GATT_SUCCESS) {
-            finishSession(session, NativeReconnectPolicy.classifyGattFailureStatus(status), status);
+            boolean discovering;
+            synchronized (lock) {
+                discovering = policy.isDiscovering();
+            }
+            LastResult failureResult;
+            if (discovering) {
+                failureResult = (newState == BluetoothProfile.STATE_DISCONNECTED)
+                        ? LastResult.DISCONNECTED_DURING_DISCOVERY
+                        : LastResult.DISCOVERY_FAILED;
+            } else {
+                failureResult = NativeReconnectPolicy.classifyGattFailureStatus(status);
+            }
+            finishSession(session, failureResult, status);
             return;
         }
         if (newState == BluetoothProfile.STATE_CONNECTED) {
@@ -1169,15 +1191,17 @@ public final class NativeReconnectController {
             if (!shouldDiscover) {
                 return;
             }
+            notifyListeners(getStatus());
             startDiscoverServices(session, gatt);
         } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
-            LastResult disconnectResult;
-            int disconnectDetail;
+            boolean discovering;
             synchronized (lock) {
-                disconnectResult = policy.getPendingResultOrDefault(LastResult.PEER_NOT_FOUND);
-                disconnectDetail = policy.getPendingDetailCodeOrDefault(0);
+                discovering = policy.isDiscovering();
             }
-            finishSession(session, disconnectResult, disconnectDetail);
+            LastResult disconnectResult = discovering
+                    ? LastResult.DISCONNECTED_DURING_DISCOVERY
+                    : LastResult.CONNECT_FAILED;
+            finishSession(session, disconnectResult, 0);
         }
     }
 
@@ -1202,12 +1226,12 @@ public final class NativeReconnectController {
                     }
                 }
             } catch (RuntimeException e) {
-                finishSession(session, LastResult.CONNECT_FAILED, 0);
+                finishSession(session, LastResult.DISCOVERY_FAILED, 0);
                 return;
             }
             roundResult = foundHid ? LastResult.HID_SERVICE_FOUND : LastResult.HID_SERVICE_NOT_FOUND;
         } else {
-            roundResult = NativeReconnectPolicy.classifyGattFailureStatus(status);
+            roundResult = LastResult.DISCOVERY_FAILED;
         }
 
         DiscoveryDecision decision;
@@ -1244,8 +1268,8 @@ public final class NativeReconnectController {
         int timeoutDetail;
         synchronized (lock) {
             action = policy.onServiceChanged(session.generation, session.attemptId, now);
-            timeoutResult = policy.getPendingResultOrDefault(LastResult.PEER_NOT_FOUND);
-            timeoutDetail = policy.getPendingDetailCodeOrDefault(0);
+            timeoutResult = policy.getTimeoutResult();
+            timeoutDetail = policy.getTimeoutDetailCode();
         }
         if (action == ServiceChangedAction.EXPIRED) {
             finishSession(session, timeoutResult, timeoutDetail);
@@ -1259,6 +1283,9 @@ public final class NativeReconnectController {
     }
 
     private void startDiscoverServices(GattSession session, BluetoothGatt gatt) {
+        if (!isSessionCurrent(session)) {
+            return;
+        }
         if (!BleSupport.hasConnectPermission(appContext)) {
             finishSession(session, LastResult.PERMISSION_DENIED, 0);
             return;
@@ -1270,11 +1297,11 @@ public final class NativeReconnectController {
             finishSession(session, LastResult.PERMISSION_DENIED, 0);
             return;
         } catch (RuntimeException e) {
-            finishSession(session, LastResult.CONNECT_FAILED, 0);
+            finishSession(session, LastResult.DISCOVERY_FAILED, 0);
             return;
         }
         if (!started) {
-            finishSession(session, LastResult.CONNECT_FAILED, 0);
+            finishSession(session, LastResult.DISCOVERY_FAILED, 0);
         }
     }
 
@@ -1286,8 +1313,8 @@ public final class NativeReconnectController {
                 LastResult pending;
                 int detail;
                 synchronized (lock) {
-                    pending = policy.getPendingResultOrDefault(LastResult.PEER_NOT_FOUND);
-                    detail = policy.getPendingDetailCodeOrDefault(0);
+                    pending = policy.getTimeoutResult();
+                    detail = policy.getTimeoutDetailCode();
                 }
                 finishSession(session, pending, detail);
             }
@@ -1336,22 +1363,27 @@ public final class NativeReconnectController {
         }
         boolean updatedPolicy;
         SuppressionState suppression = null;
+        long finishedAtMs = nowMs();
         synchronized (lock) {
             if (activeSession == session) {
                 activeSession = null;
             }
-            updatedPolicy = policy.onAttemptFinished(session.generation, session.attemptId, result, detailCode);
+            updatedPolicy = policy.onAttemptFinished(session.generation, session.attemptId, result, detailCode,
+                    finishedAtMs);
             if (updatedPolicy) {
                 suppression = policy.exportSuppression();
             }
         }
         // Strictly close() only; never call disconnect().
-        safeCloseGatt(gattToClose);
-        if (session.finishAsync != null) {
-            try {
-                session.finishAsync.run();
-            } catch (RuntimeException ignored) {
-                // PendingResult wrapper already guards against duplicate finishes.
+        try {
+            safeCloseGatt(gattToClose);
+        } finally {
+            if (session.finishAsync != null) {
+                try {
+                    session.finishAsync.run();
+                } catch (RuntimeException ignored) {
+                    // PendingResult wrapper already guards against duplicate finishes.
+                }
             }
         }
         if (updatedPolicy) {
@@ -1609,19 +1641,29 @@ public final class NativeReconnectController {
     }
 
     private boolean containsMatchingAddress(List<ScanResult> results, String normalizedTarget) {
-        return containsScanAddress(results, normalizedTarget, false);
+        return containsScanAddress(results, normalizedTarget, false, false);
     }
 
-    private boolean containsMatchingConnectableAddress(List<ScanResult> results, String normalizedTarget) {
-        return containsScanAddress(results, normalizedTarget, true);
+    private boolean containsMatchingConnectableHidAddress(List<ScanResult> results, String normalizedTarget) {
+        return containsScanAddress(results, normalizedTarget, true, true);
     }
 
-    private boolean containsScanAddress(List<ScanResult> results, String normalizedTarget, boolean requireConnectable) {
+    private boolean containsScanAddress(List<ScanResult> results, String normalizedTarget,
+                                        boolean requireConnectable, boolean requireHid) {
         if (results == null || normalizedTarget == null) {
             return false;
         }
         for (ScanResult r : results) {
             if (r == null) {
+                continue;
+            }
+            String addr;
+            try {
+                addr = readDeviceAddress(r.getDevice());
+            } catch (RuntimeException e) {
+                continue;
+            }
+            if (!normalizedTarget.equals(addr)) {
                 continue;
             }
             if (requireConnectable) {
@@ -1633,15 +1675,16 @@ public final class NativeReconnectController {
                     continue;
                 }
             }
-            String addr;
-            try {
-                addr = readDeviceAddress(r.getDevice());
-            } catch (RuntimeException e) {
-                continue;
+            if (requireHid) {
+                try {
+                    if (!BleSupport.scanRecordHasHid(r)) {
+                        continue;
+                    }
+                } catch (RuntimeException e) {
+                    continue;
+                }
             }
-            if (normalizedTarget.equals(addr)) {
-                return true;
-            }
+            return true;
         }
         return false;
     }

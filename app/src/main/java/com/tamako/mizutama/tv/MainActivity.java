@@ -2364,6 +2364,11 @@ public final class MainActivity extends Activity {
 
     private String resolveReconnectStatusNote(NativeReconnectState.Status status) {
         StatusNotice notice = NativeReconnectUiHelper.classifyStatusNotice(status);
+        NativeReconnectState.LastResult lastResult = status != null
+                ? status.getLastResult()
+                : NativeReconnectState.LastResult.IDLE;
+        int detailCode = status != null ? status.getLastDetailCode() : 0;
+        boolean showCode = NativeReconnectUiHelper.isDisplayableGattStatusCode(lastResult, detailCode);
         switch (notice) {
             case ACL_ONLY:
                 return getString(R.string.reconnect_status_acl_only);
@@ -2375,14 +2380,38 @@ public final class MainActivity extends Activity {
                 return getString(R.string.reconnect_status_no_ble);
             case UNSUPPORTED_OS:
                 return getString(R.string.reconnect_status_unsupported_os);
+            case DISCOVERING:
+                return getString(R.string.reconnect_status_discovering);
+            case CONNECTING_MANUAL_15S:
+                return getString(R.string.reconnect_status_requesting_15s);
             case REQUESTING:
                 return getString(R.string.reconnect_status_requesting);
             case HID_FOUND_NOT_KEY_VERIFIED:
                 return getString(R.string.reconnect_status_hid_only);
+            case HID_SERVICE_NOT_FOUND:
+                return getString(R.string.reconnect_status_hid_not_found);
+            case CONNECT_TIMEOUT_MANUAL_15S:
+                return getString(R.string.reconnect_status_connect_timeout_15s);
+            case CONNECT_TIMEOUT:
+                return getString(R.string.reconnect_status_connect_timeout);
+            case DISCOVERY_TIMEOUT:
+                return getString(R.string.reconnect_status_discovery_timeout);
+            case DISCONNECTED_DURING_DISCOVERY:
+                return showCode
+                        ? getString(R.string.reconnect_status_discovery_disconnected_code, detailCode)
+                        : getString(R.string.reconnect_status_discovery_disconnected);
+            case DISCOVERY_FAILED:
+                return showCode
+                        ? getString(R.string.reconnect_status_discovery_failed_code, detailCode)
+                        : getString(R.string.reconnect_status_discovery_failed);
             case PEER_NOT_FOUND:
-                return getString(R.string.reconnect_status_not_found);
+                return showCode
+                        ? getString(R.string.reconnect_status_connect_failed_code, detailCode)
+                        : getString(R.string.reconnect_status_not_found);
             case CONNECT_FAILED:
-                return getString(R.string.reconnect_status_connect_failed);
+                return showCode
+                        ? getString(R.string.reconnect_status_connect_failed_code, detailCode)
+                        : getString(R.string.reconnect_status_connect_failed);
             case TARGET_UNBONDED:
                 return getString(R.string.reconnect_status_target_unbonded);
             case ACTIVE_SCAN:
@@ -3110,7 +3139,8 @@ public final class MainActivity extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
         );
-        clp.topMargin = px(16f);
+        // Reclaim 2px on compact 640w screens so the footer keeps >4px clearance during focus.
+        clp.topMargin = layoutScale < 0.75f ? px(12f) : px(16f);
         contentColumn.addView(circlesRow, clp);
 
         int circleSize = px(64f);

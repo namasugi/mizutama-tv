@@ -31,6 +31,10 @@ public final class NativeReconnectState {
         HID_SERVICE_NOT_FOUND,
         PEER_NOT_FOUND,
         CONNECT_FAILED,
+        CONNECT_TIMEOUT,
+        DISCOVERY_TIMEOUT,
+        DISCOVERY_FAILED,
+        DISCONNECTED_DURING_DISCOVERY,
         PERMISSION_DENIED,
         TARGET_UNBONDED,
         UNAVAILABLE,
@@ -157,6 +161,7 @@ public final class NativeReconnectState {
         private final int lastDetailCode;
         private final DisableReason lastDisableReason;
         private final boolean matchLostSupported;
+        private final boolean discovering;
 
         public Status(
                 Availability availability,
@@ -172,6 +177,38 @@ public final class NativeReconnectState {
                 DisableReason lastDisableReason,
                 boolean matchLostSupported
         ) {
+            this(
+                    availability,
+                    enabled,
+                    scanActive,
+                    aclFallbackActive,
+                    attemptInProgress,
+                    targetAddress,
+                    generation,
+                    lastResult,
+                    lastTrigger,
+                    lastDetailCode,
+                    lastDisableReason,
+                    matchLostSupported,
+                    false
+            );
+        }
+
+        public Status(
+                Availability availability,
+                boolean enabled,
+                boolean scanActive,
+                boolean aclFallbackActive,
+                boolean attemptInProgress,
+                String targetAddress,
+                long generation,
+                LastResult lastResult,
+                TriggerSource lastTrigger,
+                int lastDetailCode,
+                DisableReason lastDisableReason,
+                boolean matchLostSupported,
+                boolean discovering
+        ) {
             this.availability = availability != null ? availability : Availability.UNSUPPORTED_OS;
             this.enabled = enabled;
             this.scanActive = scanActive;
@@ -185,6 +222,7 @@ public final class NativeReconnectState {
             this.lastDetailCode = lastDetailCode;
             this.lastDisableReason = lastDisableReason != null ? lastDisableReason : DisableReason.NONE;
             this.matchLostSupported = matchLostSupported;
+            this.discovering = attemptInProgress && discovering;
         }
 
         public Availability getAvailability() {
@@ -239,6 +277,10 @@ public final class NativeReconnectState {
             return matchLostSupported;
         }
 
+        public boolean isDiscovering() {
+            return discovering;
+        }
+
         @Override
         public String toString() {
             return "Status{availability=" + availability
@@ -246,6 +288,7 @@ public final class NativeReconnectState {
                     + ", scanActive=" + scanActive
                     + ", aclFallbackActive=" + aclFallbackActive
                     + ", attemptInProgress=" + attemptInProgress
+                    + ", discovering=" + discovering
                     + ", generation=" + generation
                     + ", lastResult=" + lastResult
                     + ", lastTrigger=" + lastTrigger

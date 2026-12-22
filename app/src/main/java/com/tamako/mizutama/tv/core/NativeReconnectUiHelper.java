@@ -5,6 +5,7 @@ import com.tamako.mizutama.tv.core.NativeReconnectState.DisableReason;
 import com.tamako.mizutama.tv.core.NativeReconnectState.LastResult;
 import com.tamako.mizutama.tv.core.NativeReconnectState.PairedDeviceInfo;
 import com.tamako.mizutama.tv.core.NativeReconnectState.Status;
+import com.tamako.mizutama.tv.core.NativeReconnectState.TriggerSource;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -55,9 +56,17 @@ public final class NativeReconnectUiHelper {
         ACTIVE_SCAN,
         ACL_ONLY,
         REQUESTING,
+        CONNECTING_MANUAL_15S,
+        DISCOVERING,
         HID_FOUND_NOT_KEY_VERIFIED,
+        HID_SERVICE_NOT_FOUND,
         PEER_NOT_FOUND,
         CONNECT_FAILED,
+        CONNECT_TIMEOUT,
+        CONNECT_TIMEOUT_MANUAL_15S,
+        DISCOVERY_TIMEOUT,
+        DISCOVERY_FAILED,
+        DISCONNECTED_DURING_DISCOVERY,
         TARGET_UNBONDED,
         BLUETOOTH_OFF,
         MISSING_PERMISSION,
@@ -361,6 +370,12 @@ public final class NativeReconnectUiHelper {
             return StatusNotice.DISABLED;
         }
         if (status.isAttemptInProgress()) {
+            if (status.isDiscovering()) {
+                return StatusNotice.DISCOVERING;
+            }
+            if (status.getLastTrigger() == TriggerSource.MANUAL) {
+                return StatusNotice.CONNECTING_MANUAL_15S;
+            }
             return StatusNotice.REQUESTING;
         }
         if (!status.isScanActive()) {
@@ -370,13 +385,45 @@ public final class NativeReconnectUiHelper {
         if (last == LastResult.HID_SERVICE_FOUND) {
             return StatusNotice.HID_FOUND_NOT_KEY_VERIFIED;
         }
+        if (last == LastResult.HID_SERVICE_NOT_FOUND) {
+            return StatusNotice.HID_SERVICE_NOT_FOUND;
+        }
+        if (last == LastResult.CONNECT_TIMEOUT) {
+            return status.getLastTrigger() == TriggerSource.MANUAL
+                    ? StatusNotice.CONNECT_TIMEOUT_MANUAL_15S
+                    : StatusNotice.CONNECT_TIMEOUT;
+        }
+        if (last == LastResult.DISCOVERY_TIMEOUT) {
+            return StatusNotice.DISCOVERY_TIMEOUT;
+        }
+        if (last == LastResult.DISCONNECTED_DURING_DISCOVERY) {
+            return StatusNotice.DISCONNECTED_DURING_DISCOVERY;
+        }
+        if (last == LastResult.DISCOVERY_FAILED) {
+            return StatusNotice.DISCOVERY_FAILED;
+        }
         if (last == LastResult.PEER_NOT_FOUND) {
             return StatusNotice.PEER_NOT_FOUND;
         }
-        if (last == LastResult.CONNECT_FAILED || last == LastResult.HID_SERVICE_NOT_FOUND) {
+        if (last == LastResult.CONNECT_FAILED) {
             return StatusNotice.CONNECT_FAILED;
         }
         return StatusNotice.ACTIVE_SCAN;
+    }
+
+    /**
+     * Returns true only when {@code detailCode} is a non-zero Android GATT/HCI status
+     * code belonging to an actual GATT failure or disconnect outcome.
+     * Never exposes scan errors, permission codes, or zero/placeholder codes.
+     */
+    public static boolean isDisplayableGattStatusCode(LastResult result, int detailCode) {
+        if (detailCode <= 0 || detailCode > 257) {
+            return false;
+        }
+        return result == LastResult.PEER_NOT_FOUND
+                || result == LastResult.CONNECT_FAILED
+                || result == LastResult.DISCOVERY_FAILED
+                || result == LastResult.DISCONNECTED_DURING_DISCOVERY;
     }
 
     /**
@@ -395,8 +442,16 @@ public final class NativeReconnectUiHelper {
         if (anyKeyReceived || bothKeysReceived) {
             switch (notice) {
                 case HID_FOUND_NOT_KEY_VERIFIED:
+                case HID_SERVICE_NOT_FOUND:
                 case PEER_NOT_FOUND:
                 case CONNECT_FAILED:
+                case CONNECT_TIMEOUT:
+                case CONNECT_TIMEOUT_MANUAL_15S:
+                case DISCOVERY_TIMEOUT:
+                case DISCOVERY_FAILED:
+                case DISCONNECTED_DURING_DISCOVERY:
+                case DISCOVERING:
+                case CONNECTING_MANUAL_15S:
                 case REQUESTING:
                 case ACL_ONLY:
                     return true;
@@ -479,6 +534,7 @@ public final class NativeReconnectUiHelper {
                 && a.isScanActive() == b.isScanActive()
                 && a.isAclFallbackActive() == b.isAclFallbackActive()
                 && a.isAttemptInProgress() == b.isAttemptInProgress()
+                && a.isDiscovering() == b.isDiscovering()
                 && a.getGeneration() == b.getGeneration()
                 && a.getLastResult() == b.getLastResult()
                 && a.getLastTrigger() == b.getLastTrigger()

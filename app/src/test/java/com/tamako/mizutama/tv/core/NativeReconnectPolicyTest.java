@@ -554,4 +554,268 @@ public class NativeReconnectPolicyTest {
         assertEquals(NativeReconnectPolicy.DiscoveryStep.FINISH, reversedDone.step);
         assertEquals(LastResult.HID_SERVICE_NOT_FOUND, reversedDone.finishResult);
     }
+
+    @Test
+    public void userRequestedCheckUses15sTimeoutAndHandles6s12sGraceAnd15sDeadline() {
+        NativeReconnectPolicy policy = new NativeReconnectPolicy();
+        long gen = policy.enable(ADDR_A, 1_000L);
+
+        // 6s connection success within 15s manual deadline.
+        TriggerDecision d6 = policy.evaluateUserRequestedCheck(ADDR_A, 1_000L, gen);
+        assertTrue(d6.isAllowed());
+        assertEquals(NativeReconnectPolicy.MANUAL_GATT_TIMEOUT_MS, policy.getActiveTimeoutMs());
+        assertFalse(policy.isDiscovering());
+        assertEquals(LastResult.CONNECT_TIMEOUT, policy.getTimeoutResult());
+        assertEquals(0, policy.getTimeoutDetailCode());
+        assertFalse(policy.isAttemptTimedOut(gen, d6.getAttemptId(), 7_000L));
+        assertEquals(9_000L, policy.getRemainingTimeoutMs(gen, d6.getAttemptId(), 7_000L));
+        assertTrue(policy.markDiscoverRequested(gen, d6.getAttemptId()));
+        assertTrue(policy.isDiscovering());
+        assertTrue(policy.buildStatus(Availability.AVAILABLE).isDiscovering());
+        assertEquals(LastResult.DISCOVERY_TIMEOUT, policy.getTimeoutResult());
+        assertTrue(policy.onAttemptFinished(gen, d6.getAttemptId(), LastResult.HID_SERVICE_FOUND, 0, 7_200L));
+        assertEquals(NativeReconnectPolicy.GATT_TIMEOUT_MS, policy.getActiveTimeoutMs());
+        assertFalse(policy.isDiscovering());
+        assertFalse(policy.buildStatus(Availability.AVAILABLE).isDiscovering());
+
+        // 12s connection success + 14.8s discovery completing with 200ms clipped grace + exact 15s deadline.
+        TriggerDecision d12 = policy.evaluateUserRequestedCheck(ADDR_A, 30_000L, gen);
+        assertTrue(d12.isAllowed());
+        assertEquals(NativeReconnectPolicy.MANUAL_GATT_TIMEOUT_MS, policy.getActiveTimeoutMs());
+        assertFalse(policy.isAttemptTimedOut(gen, d12.getAttemptId(), 42_000L));
+        assertEquals(3_000L, policy.getRemainingTimeoutMs(gen, d12.getAttemptId(), 42_000L));
+        assertTrue(policy.markDiscoverRequested(gen, d12.getAttemptId()));
+        NativeReconnectPolicy.DiscoveryDecision grace = policy.onServicesDiscovered(
+                gen, d12.getAttemptId(), LastResult.HID_SERVICE_FOUND, 0, true, 44_800L);
+        assertEquals(NativeReconnectPolicy.DiscoveryStep.WAIT_GRACE, grace.step);
+        assertEquals(200L, grace.graceMs);
+        assertFalse(policy.isAttemptTimedOut(gen, d12.getAttemptId(), 44_999L));
+        assertEquals(1L, policy.getRemainingTimeoutMs(gen, d12.getAttemptId(), 44_999L));
+        assertTrue(policy.isAttemptTimedOut(gen, d12.getAttemptId(), 45_000L));
+        assertEquals(0L, policy.getRemainingTimeoutMs(gen, d12.getAttemptId(), 45_000L));
+        assertEquals(NativeReconnectPolicy.ServiceChangedAction.EXPIRED,
+                policy.onServiceChanged(gen, d12.getAttemptId(), 45_000L));
+        assertEquals(LastResult.HID_SERVICE_FOUND, policy.getTimeoutResult());
+        assertTrue(policy.onAttemptFinished(gen, d12.getAttemptId(), LastResult.HID_SERVICE_FOUND, 0, 45_000L));
+        assertEquals(NativeReconnectPolicy.GATT_TIMEOUT_MS, policy.getActiveTimeoutMs());
+    }
+
+    @Test
+    public void userRequestedCheckSuppressesConcurrentAndImmediateAutoAfterLongAttempt() {
+        NativeReconnectPolicy policy = new NativeReconnectPolicy();
+        long gen = policy.enable(ADDR_A, 10_000L);
+
+        TriggerDecision manual = policy.evaluateUserRequestedCheck(ADDR_A, 10_000L, gen);
+        assertTrue(manual.isAllowed());
+
+        // While 15s manual attempt is in progress, all triggers are rejected.
+        assertEquals(TriggerRejectReason.IN_FLIGHT,
+                policy.evaluateTrigger(TriggerSource.SCAN_FIRST_MATCH, ADDR_A, 18_000L, gen).getRejectReason());
+        assertEquals(TriggerRejectReason.IN_FLIGHT,
+                policy.evaluateTrigger(TriggerSource.ACL_CONNECTED, ADDR_A, 18_000L, gen).getRejectReason());
+        assertEquals(TriggerRejectReason.IN_FLIGHT,
+                policy.evaluateTrigger(TriggerSource.MANUAL, ADDR_A, 18_000L, gen).getRejectReason());
+        assertEquals(TriggerRejectReason.IN_FLIGHT,
+                policy.evaluateUserRequestedCheck(ADDR_A, 18_000L, gen).getRejectReason());
+
+        // Finish at 22_000 (12s elapsed): anchor advances to max(10_000, 22_000 - 5_000) = 17_000.
+        assertTrue(policy.onAttemptFinished(gen, manual.getAttemptId(), LastResult.CONNECT_FAILED, 133, 22_000L));
+        assertEquals(17_000L, policy.exportSuppression().lastAttemptAtMs);
+        assertEquals(TriggerRejectReason.COOLDOWN,
+                policy.evaluateTrigger(TriggerSource.ACL_CONNECTED, ADDR_A, 22_000L, gen).getRejectReason());
+        assertEquals(TriggerRejectReason.COOLDOWN,
+                policy.evaluateTrigger(TriggerSource.SCAN_FIRST_MATCH, ADDR_A, 31_999L, gen).getRejectReason());
+
+        // Auto attempt allowed at 32_000 (17_000 + 15_000) and strictly uses 5s timeout.
+        TriggerDecision auto = policy.evaluateTrigger(TriggerSource.SCAN_FIRST_MATCH, ADDR_A, 32_000L, gen);
+        assertTrue(auto.isAllowed());
+        assertEquals(NativeReconnectPolicy.GATT_TIMEOUT_MS, policy.getActiveTimeoutMs());
+        assertTrue(policy.isAttemptTimedOut(gen, auto.getAttemptId(), 37_000L));
+        assertTrue(policy.onAttemptFinished(gen, auto.getAttemptId(), LastResult.CONNECT_TIMEOUT, 0, 37_000L));
+
+        // 4-arg evaluateTrigger(MANUAL) always remains 5s.
+        TriggerDecision manual5s = policy.evaluateTrigger(TriggerSource.MANUAL, ADDR_A, 42_000L, gen);
+        assertTrue(manual5s.isAllowed());
+        assertEquals(NativeReconnectPolicy.GATT_TIMEOUT_MS, policy.getActiveTimeoutMs());
+        assertFalse(policy.isAttemptTimedOut(gen, manual5s.getAttemptId(), 46_999L));
+        assertTrue(policy.isAttemptTimedOut(gen, manual5s.getAttemptId(), 47_000L));
+        assertTrue(policy.onAttemptFinished(gen, manual5s.getAttemptId(), LastResult.CONNECT_TIMEOUT, 0, 47_000L));
+
+        // Late finish beyond 15s deadline caps anchor at (start + 15s - 5s).
+        TriggerDecision capped = policy.evaluateUserRequestedCheck(ADDR_A, 55_000L, gen);
+        assertTrue(capped.isAllowed());
+        assertTrue(policy.onAttemptFinished(gen, capped.getAttemptId(), LastResult.CONNECT_TIMEOUT, 0, 80_000L));
+        assertEquals(65_000L, policy.exportSuppression().lastAttemptAtMs);
+
+        // Short manual attempt (<5s) does not shift anchor backward or forward.
+        NativeReconnectPolicy shortPolicy = new NativeReconnectPolicy();
+        long shortGen = shortPolicy.enable(ADDR_A, 100_000L);
+        TriggerDecision shortManual = shortPolicy.evaluateUserRequestedCheck(ADDR_A, 100_000L, shortGen);
+        assertTrue(shortManual.isAllowed());
+        assertTrue(shortPolicy.onAttemptFinished(shortGen, shortManual.getAttemptId(), LastResult.CONNECT_FAILED, 0, 103_000L));
+        assertEquals(100_000L, shortPolicy.exportSuppression().lastAttemptAtMs);
+    }
+
+    @Test
+    public void userRequestedCheckClockReversalAbortAndGenerationChangeResetTimeout() {
+        NativeReconnectPolicy policy = new NativeReconnectPolicy();
+        long gen1 = policy.enable(ADDR_A, 20_000L);
+
+        // Clock reversal marks timeout and never advances cooldown anchor on finish.
+        TriggerDecision reversed = policy.evaluateUserRequestedCheck(ADDR_A, 20_000L, gen1);
+        assertTrue(reversed.isAllowed());
+        assertTrue(policy.isAttemptTimedOut(gen1, reversed.getAttemptId(), 19_999L));
+        assertEquals(0L, policy.getRemainingTimeoutMs(gen1, reversed.getAttemptId(), 19_999L));
+        assertEquals(NativeReconnectPolicy.ServiceChangedAction.IGNORE,
+                policy.onServiceChanged(gen1, reversed.getAttemptId(), 19_999L));
+        assertTrue(policy.markDiscoverRequested(gen1, reversed.getAttemptId()));
+        assertEquals(NativeReconnectPolicy.ServiceChangedAction.EXPIRED,
+                policy.onServiceChanged(gen1, reversed.getAttemptId(), 19_999L));
+        assertFalse(policy.onAttemptFinished(gen1, reversed.getAttemptId() + 1L, LastResult.CONNECT_FAILED, 8, 19_000L));
+        assertFalse(policy.onAttemptFinished(gen1 + 1L, reversed.getAttemptId(), LastResult.CONNECT_FAILED, 8, 19_000L));
+        assertTrue(policy.onAttemptFinished(gen1, reversed.getAttemptId(), LastResult.CONNECT_TIMEOUT, 0, 19_000L));
+        assertEquals(20_000L, policy.exportSuppression().lastAttemptAtMs);
+        assertEquals(NativeReconnectPolicy.GATT_TIMEOUT_MS, policy.getActiveTimeoutMs());
+
+        // Past clock relative to lastClockMs also does not advance cooldown anchor.
+        NativeReconnectPolicy pastClock = new NativeReconnectPolicy();
+        long pastGen = pastClock.enable(ADDR_A, 10_000L);
+        TriggerDecision p1 = pastClock.evaluateUserRequestedCheck(ADDR_A, 10_000L, pastGen);
+        assertTrue(p1.isAllowed());
+        assertTrue(pastClock.onScanLost(ADDR_A, pastGen, 23_000L));
+        assertTrue(pastClock.onAttemptFinished(pastGen, p1.getAttemptId(), LastResult.CONNECT_TIMEOUT, 0, 21_000L));
+        assertEquals(10_000L, pastClock.exportSuppression().lastAttemptAtMs);
+
+        // Abort resets active timeout and discovering flag.
+        TriggerDecision aborted = policy.evaluateUserRequestedCheck(ADDR_A, 30_000L, gen1);
+        assertTrue(aborted.isAllowed());
+        assertTrue(policy.markDiscoverRequested(gen1, aborted.getAttemptId()));
+        assertTrue(policy.isDiscovering());
+        assertTrue(policy.onAttemptAborted(LastResult.CANCELLED));
+        assertFalse(policy.isDiscovering());
+        assertEquals(NativeReconnectPolicy.GATT_TIMEOUT_MS, policy.getActiveTimeoutMs());
+
+        // Generation change via enable()/disable() invalidates active 15s attempt and resets timeout.
+        TriggerDecision switched = policy.evaluateUserRequestedCheck(ADDR_A, 40_000L, gen1);
+        assertTrue(switched.isAllowed());
+        long gen2 = policy.enable(ADDR_B, 41_000L);
+        assertEquals(gen1 + 1L, gen2);
+        assertFalse(policy.onAttemptFinished(gen1, switched.getAttemptId(), LastResult.HID_SERVICE_FOUND, 0, 42_000L));
+        assertEquals(NativeReconnectPolicy.GATT_TIMEOUT_MS, policy.getActiveTimeoutMs());
+        assertFalse(policy.isDiscovering());
+
+        // Restoring interrupted REQUESTING clears discovering and uses default 5s timeout.
+        NativeReconnectPolicy restored = new NativeReconnectPolicy();
+        restored.restore(true, ADDR_A, gen1, LastResult.REQUESTING, 0, policy.exportSuppression());
+        assertEquals(LastResult.CANCELLED, restored.getLastResult());
+        assertFalse(restored.isAttemptInProgress());
+        assertFalse(restored.isDiscovering());
+        assertEquals(NativeReconnectPolicy.GATT_TIMEOUT_MS, restored.getActiveTimeoutMs());
+    }
+
+    @Test
+    public void rediscoveryClearsPendingInitialResultForBothPathsWhileGracePreservesIt() {
+        NativeReconnectPolicy policy = new NativeReconnectPolicy();
+        long gen = policy.enable(ADDR_A, 1_000L);
+
+        // Path 1: deferred rediscovery during initial in-flight discovery clears initial pending result/detail.
+        TriggerDecision deferredTimeout = policy.evaluateTrigger(TriggerSource.MANUAL, ADDR_A, 1_000L, gen);
+        assertTrue(deferredTimeout.isAllowed());
+        assertTrue(policy.markDiscoverRequested(gen, deferredTimeout.getAttemptId()));
+        assertEquals(NativeReconnectPolicy.ServiceChangedAction.DEFER_UNTIL_DISCOVERY_DONE,
+                policy.onServiceChanged(gen, deferredTimeout.getAttemptId(), 1_400L));
+        NativeReconnectPolicy.DiscoveryDecision deferredStep = policy.onServicesDiscovered(
+                gen, deferredTimeout.getAttemptId(), LastResult.HID_SERVICE_FOUND, 42, true, 1_800L);
+        assertEquals(NativeReconnectPolicy.DiscoveryStep.START_REDISCOVERY, deferredStep.step);
+        assertEquals(LastResult.DISCOVERY_TIMEOUT, policy.getTimeoutResult());
+        assertEquals(0, policy.getTimeoutDetailCode());
+        assertEquals(LastResult.DISCOVERY_TIMEOUT,
+                policy.getPendingResultOrDefault(LastResult.DISCOVERY_TIMEOUT));
+        assertEquals(0, policy.getPendingDetailCodeOrDefault(0));
+        assertTrue(policy.isAttemptTimedOut(gen, deferredTimeout.getAttemptId(), 6_000L));
+        assertEquals(NativeReconnectPolicy.ServiceChangedAction.EXPIRED,
+                policy.onServiceChanged(gen, deferredTimeout.getAttemptId(), 6_000L));
+        assertEquals(LastResult.DISCOVERY_TIMEOUT, policy.getTimeoutResult());
+        assertEquals(0, policy.getTimeoutDetailCode());
+        assertTrue(policy.onAttemptFinished(gen, deferredTimeout.getAttemptId(),
+                policy.getTimeoutResult(), policy.getTimeoutDetailCode(), 6_000L));
+
+        // Path 1 (completed): second discovery result overrides initial result.
+        TriggerDecision deferredComplete = policy.evaluateTrigger(TriggerSource.MANUAL, ADDR_A, 10_000L, gen);
+        assertTrue(deferredComplete.isAllowed());
+        assertTrue(policy.markDiscoverRequested(gen, deferredComplete.getAttemptId()));
+        assertEquals(NativeReconnectPolicy.ServiceChangedAction.DEFER_UNTIL_DISCOVERY_DONE,
+                policy.onServiceChanged(gen, deferredComplete.getAttemptId(), 10_500L));
+        assertEquals(NativeReconnectPolicy.DiscoveryStep.START_REDISCOVERY,
+                policy.onServicesDiscovered(gen, deferredComplete.getAttemptId(),
+                        LastResult.HID_SERVICE_FOUND, 42, true, 10_800L).step);
+        assertEquals(NativeReconnectPolicy.ServiceChangedAction.IGNORE,
+                policy.onServiceChanged(gen, deferredComplete.getAttemptId(), 11_000L));
+        NativeReconnectPolicy.DiscoveryDecision deferredFinal = policy.onServicesDiscovered(
+                gen, deferredComplete.getAttemptId(), LastResult.HID_SERVICE_NOT_FOUND, 7, true, 11_200L);
+        assertEquals(NativeReconnectPolicy.DiscoveryStep.FINISH, deferredFinal.step);
+        assertEquals(LastResult.HID_SERVICE_NOT_FOUND, deferredFinal.finishResult);
+        assertEquals(7, deferredFinal.finishDetailCode);
+        assertTrue(policy.onAttemptFinished(gen, deferredComplete.getAttemptId(),
+                deferredFinal.finishResult, deferredFinal.finishDetailCode, 11_200L));
+
+        // Path 2: START_REDISCOVERY during grace window clears initial pending result/detail.
+        TriggerDecision graceTimeout = policy.evaluateTrigger(TriggerSource.MANUAL, ADDR_A, 20_000L, gen);
+        assertTrue(graceTimeout.isAllowed());
+        assertTrue(policy.markDiscoverRequested(gen, graceTimeout.getAttemptId()));
+        NativeReconnectPolicy.DiscoveryDecision waiting = policy.onServicesDiscovered(
+                gen, graceTimeout.getAttemptId(), LastResult.HID_SERVICE_FOUND, 42, true, 21_000L);
+        assertEquals(NativeReconnectPolicy.DiscoveryStep.WAIT_GRACE, waiting.step);
+        assertEquals(LastResult.HID_SERVICE_FOUND, policy.getTimeoutResult());
+        assertEquals(42, policy.getTimeoutDetailCode());
+        assertEquals(NativeReconnectPolicy.ServiceChangedAction.START_REDISCOVERY,
+                policy.onServiceChanged(gen, graceTimeout.getAttemptId(), 21_200L));
+        assertEquals(LastResult.DISCOVERY_TIMEOUT, policy.getTimeoutResult());
+        assertEquals(0, policy.getTimeoutDetailCode());
+        assertEquals(LastResult.DISCOVERY_TIMEOUT,
+                policy.getPendingResultOrDefault(LastResult.DISCOVERY_TIMEOUT));
+        assertEquals(0, policy.getPendingDetailCodeOrDefault(0));
+        assertTrue(policy.isAttemptTimedOut(gen, graceTimeout.getAttemptId(), 25_000L));
+        assertEquals(NativeReconnectPolicy.ServiceChangedAction.EXPIRED,
+                policy.onServiceChanged(gen, graceTimeout.getAttemptId(), 25_000L));
+        assertEquals(LastResult.DISCOVERY_TIMEOUT, policy.getTimeoutResult());
+        assertEquals(0, policy.getTimeoutDetailCode());
+        assertTrue(policy.onAttemptFinished(gen, graceTimeout.getAttemptId(),
+                policy.getTimeoutResult(), policy.getTimeoutDetailCode(), 25_000L));
+
+        // Path 2 (completed): second discovery result overrides initial result.
+        TriggerDecision graceComplete = policy.evaluateTrigger(TriggerSource.MANUAL, ADDR_A, 30_000L, gen);
+        assertTrue(graceComplete.isAllowed());
+        assertTrue(policy.markDiscoverRequested(gen, graceComplete.getAttemptId()));
+        assertEquals(NativeReconnectPolicy.DiscoveryStep.WAIT_GRACE,
+                policy.onServicesDiscovered(gen, graceComplete.getAttemptId(),
+                        LastResult.HID_SERVICE_FOUND, 42, true, 31_000L).step);
+        assertEquals(NativeReconnectPolicy.ServiceChangedAction.START_REDISCOVERY,
+                policy.onServiceChanged(gen, graceComplete.getAttemptId(), 31_200L));
+        assertEquals(NativeReconnectPolicy.ServiceChangedAction.IGNORE,
+                policy.onServiceChanged(gen, graceComplete.getAttemptId(), 31_300L));
+        NativeReconnectPolicy.DiscoveryDecision graceFinal = policy.onServicesDiscovered(
+                gen, graceComplete.getAttemptId(), LastResult.HID_SERVICE_NOT_FOUND, 9, true, 31_500L);
+        assertEquals(NativeReconnectPolicy.DiscoveryStep.FINISH, graceFinal.step);
+        assertEquals(LastResult.HID_SERVICE_NOT_FOUND, graceFinal.finishResult);
+        assertEquals(9, graceFinal.finishDetailCode);
+        assertTrue(policy.onAttemptFinished(gen, graceComplete.getAttemptId(),
+                graceFinal.finishResult, graceFinal.finishDetailCode, 31_500L));
+
+        // Unchanged grace wait reaching deadline preserves initial result and detail code.
+        TriggerDecision unchangedGrace = policy.evaluateTrigger(TriggerSource.MANUAL, ADDR_A, 40_000L, gen);
+        assertTrue(unchangedGrace.isAllowed());
+        assertTrue(policy.markDiscoverRequested(gen, unchangedGrace.getAttemptId()));
+        NativeReconnectPolicy.DiscoveryDecision clipped = policy.onServicesDiscovered(
+                gen, unchangedGrace.getAttemptId(), LastResult.HID_SERVICE_FOUND, 42, true, 44_800L);
+        assertEquals(NativeReconnectPolicy.DiscoveryStep.WAIT_GRACE, clipped.step);
+        assertEquals(200L, clipped.graceMs);
+        assertTrue(policy.isAttemptTimedOut(gen, unchangedGrace.getAttemptId(), 45_000L));
+        assertEquals(NativeReconnectPolicy.ServiceChangedAction.EXPIRED,
+                policy.onServiceChanged(gen, unchangedGrace.getAttemptId(), 45_000L));
+        assertEquals(LastResult.HID_SERVICE_FOUND, policy.getTimeoutResult());
+        assertEquals(42, policy.getTimeoutDetailCode());
+        assertTrue(policy.onAttemptFinished(gen, unchangedGrace.getAttemptId(),
+                policy.getTimeoutResult(), policy.getTimeoutDetailCode(), 45_000L));
+    }
 }

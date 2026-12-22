@@ -144,7 +144,7 @@
     <string name="reconnect_confirm_enable_a11y">Turn on reconnect assist for %1$s</string>
 
     <string name="reconnect_on_title">Assist Is On</string>
-    <string name="reconnect_on_body">You can close this screen.\nCheck the connection mark at\nthe top left on your iPhone.</string>
+    <string name="reconnect_on_body">Open Mizutama on your iPhone,\nthen check \"Button Mode\"\nunder \"Auto Switch\".</string>
     <string name="reconnect_on_test_keys">Test Left &amp; Right</string>
     <string name="reconnect_on_disable">Turn Off Assist</string>
 
@@ -165,10 +165,21 @@
     <string name="reconnect_status_perm_missing">Paused because permission is off</string>
     <string name="reconnect_status_no_ble">Not supported on this TV</string>
     <string name="reconnect_status_unsupported_os">Not supported on this Android version</string>
-    <string name="reconnect_status_requesting">Checking connection once</string>
-    <string name="reconnect_status_hid_only">Device found. Press Left &amp; Right to check</string>
-    <string name="reconnect_status_not_found">Target device was not found</string>
-    <string name="reconnect_status_connect_failed">Could not confirm connection</string>
+    <string name="reconnect_status_requesting">Connecting via Bluetooth</string>
+    <string name="reconnect_status_requesting_15s">Connecting via Bluetooth (up to 15s)</string>
+    <string name="reconnect_status_discovering">Connected. Checking input service</string>
+    <string name="reconnect_status_hid_only">Input found. Try Left and Right</string>
+    <string name="reconnect_status_hid_not_found">Connected; input not confirmed</string>
+    <string name="reconnect_status_connect_timeout">Connection timed out</string>
+    <string name="reconnect_status_connect_timeout_15s">Could not connect within 15s</string>
+    <string name="reconnect_status_discovery_timeout">Input check timed out</string>
+    <string name="reconnect_status_discovery_disconnected">Disconnected during input check</string>
+    <string name="reconnect_status_discovery_disconnected_code">Disconnected in input check (%1$d)</string>
+    <string name="reconnect_status_discovery_failed">Could not check input service</string>
+    <string name="reconnect_status_discovery_failed_code">Input check failed (%1$d)</string>
+    <string name="reconnect_status_not_found">Previous connection not confirmed</string>
+    <string name="reconnect_status_connect_failed">Could not connect via Bluetooth</string>
+    <string name="reconnect_status_connect_failed_code">Bluetooth connect failed (%1$d)</string>
     <string name="reconnect_status_target_unbonded">Turned off because device was unpaired</string>
 
     <string name="reconnect_issue_unsupported_title">Not Supported</string>
