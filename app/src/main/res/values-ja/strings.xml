@@ -186,4 +186,48 @@
 
     <string name="reconnect_target_tag">識別 %1$s</string>
     <string name="reconnect_target_a11y">%1$s、識別 %2$s</string>
+
+    <!-- Paired devices viewer (API 31+, read-only) -->
+    <string name="intro_paired_devices">登録済みの機器</string>
+    <string name="bonded_title">登録済みの機器</string>
+    <string name="bonded_body">選ぶと、右側に詳細が出ます。\n接続やペア設定は変わりません。</string>
+    <string name="bonded_step_hint">上下で機器を選ぶ</string>
+    <string name="bonded_step_count">%1$s　%2$d / %3$d 件</string>
+    <string name="bonded_step_count_paged">%1$s　%2$d / %3$d 件（%4$d / %5$d ページ）</string>
+    <string name="bonded_row_id">識別 %1$s</string>
+    <string name="bonded_row_id_unknown">識別 不明</string>
+    <string name="bonded_unnamed">名前なし</string>
+    <string name="bonded_label_transport">通信方式</string>
+    <string name="bonded_label_ble">Bluetooth LE の接続</string>
+    <string name="bonded_label_hid">入力機器の情報</string>
+    <string name="bonded_label_assist">再接続の補助</string>
+    <string name="bonded_transport_le">LE</string>
+    <string name="bonded_transport_classic">Classic</string>
+    <string name="bonded_transport_dual">Dual</string>
+    <string name="bonded_transport_unknown">不明</string>
+    <string name="bonded_ble_connected">接続中</string>
+    <string name="bonded_ble_unconfirmed">確認できず</string>
+    <string name="bonded_ble_na">対象外</string>
+    <string name="bonded_hid_present">あり</string>
+    <string name="bonded_hid_none">情報なし</string>
+    <string name="bonded_assist_target">対象</string>
+    <string name="bonded_assist_not_target">対象外</string>
+    <string name="bonded_assist_unconfirmed">確認できず</string>
+    <string name="bonded_assist_off">補助オフ</string>
+    <string name="bonded_note_target">「ボタン操作」が Bluetooth のときに\n左右キーの動きを確認します。</string>
+    <string name="bonded_note_classic">Classic の機器のため、Bluetooth LE の\n接続状態はこの画面では判定しません。</string>
+    <string name="bonded_note_hid_present">入力機器の情報が残っています。\nキーの動作は別に確認が必要です。</string>
+    <string name="bonded_note_unknown">この情報だけでは、ほかの登録と\n同じ機器かは分かりません。</string>
+    <string name="bonded_a11y_row">%1$s、%2$s、通信方式 %3$s、Bluetooth LE %4$s、入力機器の情報 %5$s、再接続の補助 %6$s、%8$d 件中 %7$d 件目</string>
+    <string name="bonded_state_loading">登録済みの機器を読み取り中…</string>
+    <string name="bonded_state_empty">登録済みの機器は見つかりませんでした。</string>
+    <string name="bonded_state_perm_title">権限が必要です</string>
+    <string name="bonded_state_perm_body">「近くのデバイス」へのアクセスを\nテレビのアプリ設定で許可してから、\nこの画面を開き直してください。</string>
+    <string name="bonded_state_bt_off_title">Bluetooth がオフ</string>
+    <string name="bonded_state_bt_off_body">テレビの設定で Bluetooth をオンにしてから、\nもう一度開いてください。</string>
+    <string name="bonded_state_unsupported_title">読み取り非対応</string>
+    <string name="bonded_state_unsupported_body">このテレビまたは Android のバージョンでは\n登録済みの機器を読み取れません。</string>
+    <string name="bonded_state_failed_title">読み取りエラー</string>
+    <string name="bonded_state_failed_body">登録済みの機器を読み取れませんでした。\n閉じてからもう一度お試しください。</string>
+    <string name="bonded_back_hint">戻るキーで閉じる</string>
 </resources>

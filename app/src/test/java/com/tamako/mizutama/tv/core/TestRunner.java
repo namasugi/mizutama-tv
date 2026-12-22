@@ -22,7 +22,8 @@ public final class TestRunner {
             "com.tamako.mizutama.tv.core.KeyCheckTrackerTest",
             "com.tamako.mizutama.tv.core.RippleMathTest",
             "com.tamako.mizutama.tv.core.NativeReconnectPolicyTest",
-            "com.tamako.mizutama.tv.core.NativeReconnectUiTest"
+            "com.tamako.mizutama.tv.core.NativeReconnectUiTest",
+            "com.tamako.mizutama.tv.core.BondedDevicesTest"
     };
 
     private TestRunner() {

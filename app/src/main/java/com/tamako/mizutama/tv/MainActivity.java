@@ -1,6 +1,7 @@
 package com.tamako.mizutama.tv;
 
 import android.app.Activity;
+import android.app.Dialog;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
 import android.bluetooth.le.BluetoothLeScanner;
@@ -131,9 +132,11 @@ public final class MainActivity extends Activity {
     private KeyCircleView leftKeyCircle;
     private KeyCircleView rightKeyCircle;
     private TvPillButton introReconnectButton;
+    private TvPillButton introBondedButton;
     private TvPillButton doneReconnectButton;
     private TextView reconnectStatusNoteView;
     private TextView reconnectKeyStatusNoteView;
+    private Dialog bondedDevicesDialog;
 
     private final NativeReconnectController.StatusListener reconnectStatusListener =
             ignored -> mainHandler.post(() -> {
@@ -310,6 +313,7 @@ public final class MainActivity extends Activity {
     @Override
     protected void onStop() {
         activityStarted = false;
+        dismissBondedDevicesDialog();
         artworkView.setHostActive(false);
         stopActiveScan();
         if (session.isScanning()) {
@@ -326,6 +330,7 @@ public final class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        dismissBondedDevicesDialog();
         stopActiveScan();
         clearBondTimeout();
         unregisterBondReceiver();
@@ -520,6 +525,7 @@ public final class MainActivity extends Activity {
         leftKeyCircle = null;
         rightKeyCircle = null;
         introReconnectButton = null;
+        introBondedButton = null;
         doneReconnectButton = null;
         reconnectStatusNoteView = null;
         reconnectKeyStatusNoteView = null;
@@ -637,9 +643,10 @@ public final class MainActivity extends Activity {
             case RECONNECT_ISSUE:
                 return COMPACT_TOP_REF;
             case INTRO:
-                return TvUpdates.available() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-                        ? 182f
-                        : INTRO_TOP_REF;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    return TvUpdates.available() ? COMPACT_TOP_REF : CHOICE_TOP_REF;
+                }
+                return INTRO_TOP_REF;
             case SCANNING:
             case PAIRING:
             case DONE:
@@ -690,10 +697,9 @@ public final class MainActivity extends Activity {
     }
 
     private View buildIntro() {
-        addHeading(getString(R.string.intro_title), 60f);
-        addBody(getString(R.string.intro_body), 28f, 22f);
-
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            addHeading(getString(R.string.intro_title), 60f);
+            addBody(getString(R.string.intro_body), 28f, 22f);
             TvPillButton startBtn = addPillButton(
                     getString(R.string.intro_action),
                     null,
@@ -710,8 +716,15 @@ public final class MainActivity extends Activity {
             return startBtn;
         }
 
-        // Dedicated vertical action slot on API 31+ (fits search, reconnect assist, and optional auto-update entry).
+        // Dedicated vertical action slot on API 31+ (search, reconnect assist, paired devices, optional auto-update).
         boolean showAutoUpdate = TvUpdates.available();
+        addHeading(getString(R.string.intro_title), showAutoUpdate ? 56f : 60f);
+        addBody(getString(R.string.intro_body), showAutoUpdate ? 25f : 26f, showAutoUpdate ? 12f : 18f);
+
+        float secHeight = showAutoUpdate ? 46f : 50f;
+        float secGap = showAutoUpdate ? 6f : 8f;
+        float secLabelSize = showAutoUpdate ? 22f : 23f;
+
         LinearLayout actions = new LinearLayout(this);
         actions.setOrientation(LinearLayout.VERTICAL);
         actions.setGravity(Gravity.START);
@@ -721,7 +734,7 @@ public final class MainActivity extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
         );
-        alp.topMargin = px(showAutoUpdate ? 22f : 28f);
+        alp.topMargin = px(showAutoUpdate ? 16f : 22f);
         contentColumn.addView(actions, alp);
 
         TvPillButton startBtn = new TvPillButton(
@@ -740,7 +753,7 @@ public final class MainActivity extends Activity {
         startBtn.setOnAction(this::startSearchFlow);
         actions.addView(startBtn, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
-                px(showAutoUpdate ? 74f : 76f)
+                px(showAutoUpdate ? 68f : 74f)
         ));
 
         introReconnectButton = new TvPillButton(
@@ -750,7 +763,7 @@ public final class MainActivity extends Activity {
                 true,
                 null,
                 false,
-                23f
+                secLabelSize
         );
         String assistLabel = resolveReconnectEntryButtonLabel();
         introReconnectButton.setText(assistLabel);
@@ -759,14 +772,36 @@ public final class MainActivity extends Activity {
         introReconnectButton.setOnAction(() -> openReconnectSettingsFlow(SetupScreen.INTRO));
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
-                px(showAutoUpdate ? 50f : 56f)
+                px(secHeight)
         );
-        rlp.topMargin = px(showAutoUpdate ? 8f : 10f);
+        rlp.topMargin = px(secGap);
         actions.addView(introReconnectButton, rlp);
+
+        introBondedButton = new TvPillButton(
+                this,
+                layoutScale,
+                false,
+                true,
+                null,
+                false,
+                secLabelSize
+        );
+        String bondedLabel = getString(R.string.intro_paired_devices);
+        introBondedButton.setText(bondedLabel);
+        introBondedButton.setContentDescription(bondedLabel);
+        introBondedButton.setMaxLabelWidth(px(CONTENT_WIDTH_REF - 48f));
+        introBondedButton.setOnAction(this::openBondedDevicesDialog);
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                px(secHeight)
+        );
+        blp.topMargin = px(secGap);
+        actions.addView(introBondedButton, blp);
 
         List<View> focusOrder = new ArrayList<>();
         focusOrder.add(startBtn);
         focusOrder.add(introReconnectButton);
+        focusOrder.add(introBondedButton);
         if (showAutoUpdate) {
             TvPillButton introUpdateButton = new TvPillButton(
                     this,
@@ -775,7 +810,7 @@ public final class MainActivity extends Activity {
                     true,
                     null,
                     false,
-                    23f
+                    secLabelSize
             );
             String updateLabel = getString(R.string.intro_auto_update);
             introUpdateButton.setText(updateLabel);
@@ -784,14 +819,62 @@ public final class MainActivity extends Activity {
             introUpdateButton.setOnAction(() -> TvUpdates.open(this));
             LinearLayout.LayoutParams ulp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT,
-                    px(50f)
+                    px(secHeight)
             );
-            ulp.topMargin = px(6f);
+            ulp.topMargin = px(secGap);
             actions.addView(introUpdateButton, ulp);
             focusOrder.add(introUpdateButton);
         }
         wireVerticalFocus(focusOrder);
         return startBtn;
+    }
+
+    private void openBondedDevicesDialog() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S
+                || isFinishing()
+                || isDestroyed()
+                || (bondedDevicesDialog != null && bondedDevicesDialog.isShowing())) {
+            return;
+        }
+        NativeReconnectState.Status status = lastObservedReconnectStatus;
+        boolean assistEnabled = status != null && status.isEnabled();
+        String assistTargetAddress = assistEnabled ? status.getTargetAddress() : null;
+        final Dialog[] createdRef = new Dialog[1];
+        Dialog shown = com.tamako.mizutama.tv.ui.BondedDevicesDialog.show(
+                this,
+                assistEnabled,
+                assistTargetAddress,
+                () -> {
+                    if (createdRef[0] == null || bondedDevicesDialog != createdRef[0]) {
+                        return;
+                    }
+                    bondedDevicesDialog = null;
+                    if (activityStarted
+                            && !isFinishing()
+                            && !isDestroyed()
+                            && session.getScreen() == SetupScreen.INTRO
+                            && introBondedButton != null
+                            && introBondedButton.isAttachedToWindow()) {
+                        introBondedButton.requestFocus();
+                    }
+                }
+        );
+        createdRef[0] = shown;
+        bondedDevicesDialog = shown;
+    }
+
+    private void dismissBondedDevicesDialog() {
+        if (bondedDevicesDialog != null) {
+            Dialog dialog = bondedDevicesDialog;
+            bondedDevicesDialog = null;
+            try {
+                if (dialog.isShowing()) {
+                    dialog.dismiss();
+                }
+            } catch (RuntimeException e) {
+                // Ignore if window is already detached.
+            }
+        }
     }
 
     private View buildScanning() {

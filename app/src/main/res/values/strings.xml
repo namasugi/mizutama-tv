@@ -186,4 +186,48 @@
 
     <string name="reconnect_target_tag">ID %1$s</string>
     <string name="reconnect_target_a11y">%1$s, ID %2$s</string>
+
+    <!-- Paired devices viewer (API 31+, read-only) -->
+    <string name="intro_paired_devices">Paired Devices</string>
+    <string name="bonded_title">Paired Devices</string>
+    <string name="bonded_body">Select a device to see details.\nConnections and pairing stay unchanged.</string>
+    <string name="bonded_step_hint">Up / Down to choose</string>
+    <string name="bonded_step_count">%1$s  ·  %2$d / %3$d</string>
+    <string name="bonded_step_count_paged">%1$s  ·  %2$d / %3$d (Page %4$d / %5$d)</string>
+    <string name="bonded_row_id">ID %1$s</string>
+    <string name="bonded_row_id_unknown">ID --</string>
+    <string name="bonded_unnamed">No name</string>
+    <string name="bonded_label_transport">Transport</string>
+    <string name="bonded_label_ble">Bluetooth LE</string>
+    <string name="bonded_label_hid">Input info</string>
+    <string name="bonded_label_assist">Reconnect assist</string>
+    <string name="bonded_transport_le">LE</string>
+    <string name="bonded_transport_classic">Classic</string>
+    <string name="bonded_transport_dual">Dual</string>
+    <string name="bonded_transport_unknown">Unknown</string>
+    <string name="bonded_ble_connected">Connected</string>
+    <string name="bonded_ble_unconfirmed">Not confirmed</string>
+    <string name="bonded_ble_na">N/A</string>
+    <string name="bonded_hid_present">Present</string>
+    <string name="bonded_hid_none">None</string>
+    <string name="bonded_assist_target">Target</string>
+    <string name="bonded_assist_not_target">Not target</string>
+    <string name="bonded_assist_unconfirmed">Unconfirmed</string>
+    <string name="bonded_assist_off">Off</string>
+    <string name="bonded_note_target">When Buttons shows Bluetooth,\ntry the left and right keys.</string>
+    <string name="bonded_note_classic">Classic device only.\nBluetooth LE state is not checked here.</string>
+    <string name="bonded_note_hid_present">Input details are on file.\nKey input still needs to be tested.</string>
+    <string name="bonded_note_unknown">This information alone cannot tell\nif it matches another paired entry.</string>
+    <string name="bonded_a11y_row">%1$s, %2$s, Transport %3$s, Bluetooth LE %4$s, Input info %5$s, Reconnect assist %6$s, %7$d of %8$d</string>
+    <string name="bonded_state_loading">Reading paired devices…</string>
+    <string name="bonded_state_empty">No paired devices were found\non this TV.</string>
+    <string name="bonded_state_perm_title">Permission Needed</string>
+    <string name="bonded_state_perm_body">Allow access to Nearby Devices\nin the TV app settings, then open\nthis screen again.</string>
+    <string name="bonded_state_bt_off_title">Bluetooth Is Off</string>
+    <string name="bonded_state_bt_off_body">Turn on Bluetooth in TV settings,\nthen open this screen again.</string>
+    <string name="bonded_state_unsupported_title">Not Supported</string>
+    <string name="bonded_state_unsupported_body">Paired device details cannot be read\non this TV or Android version.</string>
+    <string name="bonded_state_failed_title">Could Not Read</string>
+    <string name="bonded_state_failed_body">Could not read paired devices.\nClose this screen and try again.</string>
+    <string name="bonded_back_hint">Press Back to close</string>
 </resources>
