@@ -211,6 +211,14 @@ public final class SetupSessionState {
         return bondGeneration;
     }
 
+    public boolean isCurrentPairConfirmation(long generation, String rawAddress) {
+        if (screen != SetupScreen.CONFIRM_PAIR || bonding || generation != bondGeneration) {
+            return false;
+        }
+        String normalized = BleCandidate.normalizeAddress(rawAddress);
+        return !normalized.isEmpty() && normalized.equals(selectedAddress);
+    }
+
     public boolean isBondGenerationCurrent(long generation) {
         return bonding && generation == bondGeneration;
     }

@@ -128,8 +128,25 @@ public final class BleCandidate {
         return name != null && name.toLowerCase(Locale.ROOT).contains("mizutama");
     }
 
+    private boolean isAdvertisedMizutamaName() {
+        return isMizutamaName() && isAdvertisedName();
+    }
+
+    private boolean isCachedMizutamaWithoutHid() {
+        return isMizutamaName() && !isAdvertisedName() && !hasHidService;
+    }
+
     public boolean isRecommended() {
-        return isMizutamaName() || hasHidService;
+        return isAdvertisedMizutamaName() || hasHidService;
+    }
+
+    /**
+     * Returns whether starting a new pairing attempt is allowed for this candidate snapshot.
+     * Unverified cached Mizutama entries without an HID advertisement are blocked even when
+     * the OS reports connectable. Callers should prefer live OS bonded state.
+     */
+    public boolean canStartNewPairing() {
+        return connectable && !isCachedMizutamaWithoutHid();
     }
 
     /**
@@ -138,7 +155,7 @@ public final class BleCandidate {
      */
     public int getRank() {
         int base;
-        boolean miz = isMizutamaName();
+        boolean miz = isAdvertisedMizutamaName();
         if (miz && hasHidService) {
             base = 0;
         } else if (miz) {

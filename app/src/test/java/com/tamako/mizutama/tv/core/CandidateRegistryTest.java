@@ -128,4 +128,134 @@ public class CandidateRegistryTest {
         assertFalse(c.isAdvertisedName());
         assertTrue(c.isMizutamaName());
     }
+
+    @Test
+    public void excludesCachedMizutamaWithoutHidFromRecommendationsAndNewPairing() {
+        CandidateRegistry unbondedRegistry = new CandidateRegistry();
+        unbondedRegistry.upsert("00:00:00:00:01:01", null, true, "Mizutama Remote", false, false, true, -45, 100L);
+        BleCandidate unbonded = unbondedRegistry.findByAddress("00:00:00:00:01:01");
+        assertEquals("Mizutama Remote", unbonded.getDisplayName());
+        assertTrue(unbonded.isMizutamaName());
+        assertFalse(unbonded.isAdvertisedName());
+        assertTrue(unbonded.isConnectable());
+        assertFalse(unbonded.isBonded());
+        assertFalse(unbonded.isRecommended());
+        assertFalse(unbonded.canStartNewPairing());
+        assertTrue(unbondedRegistry.getPrimaryCandidates().isEmpty());
+        assertEquals(1, unbondedRegistry.getAllSorted().size());
+
+        CandidateRegistry bondedRegistry = new CandidateRegistry();
+        bondedRegistry.upsert("00:00:00:00:01:02", null, true, "Mizutama Remote", false, true, true, -45, 100L);
+        BleCandidate bonded = bondedRegistry.findByAddress("00:00:00:00:01:02");
+        assertTrue(bonded.isBonded());
+        assertTrue(bonded.isConnectable());
+        assertTrue(bonded.isMizutamaName());
+        assertFalse(bonded.isAdvertisedName());
+        assertFalse(bonded.isRecommended());
+        assertFalse(bonded.canStartNewPairing());
+        assertTrue(bondedRegistry.getPrimaryCandidates().isEmpty());
+        assertEquals(1, bondedRegistry.getAllSorted().size());
+    }
+
+    @Test
+    public void restoresCachedMizutamaWhenAdvertisedNameOrHidArrivesAndClearsHidForNextScan() {
+        String addr = "00:00:00:00:02:01";
+
+        CandidateRegistry nameRegistry = new CandidateRegistry();
+        nameRegistry.upsert(addr, null, true, "Mizutama Remote", false, false, true, -50, 100L);
+        assertTrue(nameRegistry.getPrimaryCandidates().isEmpty());
+        assertFalse(nameRegistry.findByAddress(addr).canStartNewPairing());
+
+        nameRegistry.upsert(addr, "Mizutama Remote", true, null, false, false, true, -48, 200L);
+        assertEquals(1, nameRegistry.count());
+        BleCandidate afterName = nameRegistry.findByAddress(addr);
+        assertTrue(afterName.isAdvertisedName());
+        assertTrue(afterName.isRecommended());
+        assertTrue(afterName.canStartNewPairing());
+        assertEquals(1, nameRegistry.getPrimaryCandidates().size());
+
+        CandidateRegistry hidRegistry = new CandidateRegistry();
+        hidRegistry.upsert(addr, null, true, "Mizutama Remote", false, false, true, -50, 100L);
+        assertTrue(hidRegistry.getPrimaryCandidates().isEmpty());
+        assertFalse(hidRegistry.findByAddress(addr).canStartNewPairing());
+
+        hidRegistry.upsert(addr, null, true, null, true, false, true, -48, 200L);
+        assertEquals(1, hidRegistry.count());
+        BleCandidate afterHid = hidRegistry.findByAddress(addr);
+        assertTrue(afterHid.hasHidService());
+        assertFalse(afterHid.isAdvertisedName());
+        assertTrue(afterHid.isRecommended());
+        assertTrue(afterHid.canStartNewPairing());
+        assertEquals(1, hidRegistry.getPrimaryCandidates().size());
+
+        hidRegistry.clear();
+        hidRegistry.upsert(addr, null, true, "Mizutama Remote", false, false, true, -50, 300L);
+        assertEquals(1, hidRegistry.count());
+        BleCandidate nextScan = hidRegistry.findByAddress(addr);
+        assertFalse(nextScan.hasHidService());
+        assertFalse(nextScan.isRecommended());
+        assertFalse(nextScan.canStartNewPairing());
+        assertTrue(hidRegistry.getPrimaryCandidates().isEmpty());
+        assertEquals(1, hidRegistry.getAllSorted().size());
+    }
+
+    @Test
+    public void checksShortenedCachedCompletionHidAliasAdvertisedOnlyUnnamedAndUnconnectable() {
+        CandidateRegistry registry = new CandidateRegistry();
+        registry.upsert("00:00:00:00:03:01", "Miz", false, "Mizutama Remote", false, false, true, -50, 1L);
+        registry.upsert("00:00:00:00:03:02", "Remote Alias", true, null, true, false, true, -55, 2L);
+        registry.upsert("00:00:00:00:03:03", "Mizutama Remote", true, null, false, false, true, -60, 3L);
+        registry.upsert("00:00:00:00:03:04", null, true, null, false, false, true, -65, 4L);
+        registry.upsert("00:00:00:00:03:05", "Other", true, null, false, false, false, -40, 5L);
+
+        BleCandidate shortened = registry.findByAddress("00:00:00:00:03:01");
+        BleCandidate hidAlias = registry.findByAddress("00:00:00:00:03:02");
+        BleCandidate advMizOnly = registry.findByAddress("00:00:00:00:03:03");
+        BleCandidate unnamed = registry.findByAddress("00:00:00:00:03:04");
+        BleCandidate unconnectable = registry.findByAddress("00:00:00:00:03:05");
+
+        assertEquals("Mizutama Remote", shortened.getDisplayName());
+        assertTrue(shortened.isMizutamaName());
+        assertFalse(shortened.isAdvertisedName());
+        assertTrue(shortened.isConnectable());
+        assertFalse(shortened.isRecommended());
+        assertFalse(shortened.canStartNewPairing());
+
+        assertFalse(hidAlias.isMizutamaName());
+        assertTrue(hidAlias.hasHidService());
+        assertTrue(hidAlias.isRecommended());
+        assertTrue(hidAlias.canStartNewPairing());
+
+        assertTrue(advMizOnly.isMizutamaName());
+        assertTrue(advMizOnly.isAdvertisedName());
+        assertFalse(advMizOnly.hasHidService());
+        assertTrue(advMizOnly.isRecommended());
+        assertTrue(advMizOnly.canStartNewPairing());
+
+        assertFalse(unnamed.hasAnyName());
+        assertFalse(unnamed.isRecommended());
+        assertTrue(unnamed.canStartNewPairing());
+
+        assertFalse(unconnectable.isConnectable());
+        assertFalse(unconnectable.canStartNewPairing());
+
+        assertEquals(2, registry.getPrimaryCandidates().size());
+        assertEquals(5, registry.getAllSorted().size());
+    }
+
+    @Test
+    public void ranksAdvertisedMizutamaAboveSameNamedCachedCandidate() {
+        CandidateRegistry registry = new CandidateRegistry();
+        registry.upsert("00:00:00:00:04:01", null, true, "Mizutama Remote", false, false, true, -35, 10L);
+        registry.upsert("00:00:00:00:04:02", "Mizutama Remote", true, null, false, false, true, -70, 20L);
+
+        List<BleCandidate> all = registry.getAllSorted();
+        assertEquals(2, all.size());
+        assertEquals("00:00:00:00:04:02", all.get(0).getAddress());
+        assertEquals("00:00:00:00:04:01", all.get(1).getAddress());
+
+        List<BleCandidate> primary = registry.getPrimaryCandidates();
+        assertEquals(1, primary.size());
+        assertEquals("00:00:00:00:04:02", primary.get(0).getAddress());
+    }
 }

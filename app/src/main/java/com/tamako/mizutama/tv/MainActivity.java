@@ -980,11 +980,12 @@ public final class MainActivity extends Activity {
             session.showIssue(IssueReason.INVALID_DEVICE, SetupScreen.PICK_PRIMARY, 0);
             return buildIssue();
         }
+        final long confirmGeneration = session.getBondGeneration();
         boolean alreadyBonded = BleSupport.readBondState(this, device) == BluetoothDevice.BOND_BONDED;
         if (alreadyBonded != candidate.isBonded()) {
             registry.updateBonded(candidate.getAddress(), alreadyBonded);
         }
-        boolean unconnectable = !alreadyBonded && !candidate.isConnectable();
+        boolean unconnectable = !alreadyBonded && !candidate.canStartNewPairing();
 
         String nameLabel = formatDisplayName(candidate);
         String idLabel = getString(R.string.device_tag_id, candidate.getShortIdentifier());
@@ -1083,6 +1084,9 @@ public final class MainActivity extends Activity {
                 76f,
                 26f,
                 () -> {
+                    if (!session.isCurrentPairConfirmation(confirmGeneration, candidate.getAddress())) {
+                        return;
+                    }
                     if (unconnectable) {
                         startSearchFlow();
                     } else if (alreadyBonded) {
@@ -1323,7 +1327,7 @@ public final class MainActivity extends Activity {
         }
         if (candidate.isBonded()) {
             parts.add(getString(R.string.device_tag_paired));
-        } else if (!candidate.isConnectable()) {
+        } else if (!candidate.canStartNewPairing()) {
             parts.add(getString(R.string.device_tag_unconnectable));
         }
         if (parts.isEmpty()) {
@@ -1697,7 +1701,7 @@ public final class MainActivity extends Activity {
             return;
         }
 
-        if (!candidate.isConnectable()) {
+        if (!candidate.canStartNewPairing()) {
             renderCurrentScreen(true);
             return;
         }

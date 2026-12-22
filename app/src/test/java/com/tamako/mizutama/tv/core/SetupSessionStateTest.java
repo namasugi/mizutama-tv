@@ -126,4 +126,47 @@ public class SetupSessionStateTest {
                 state.handleBondStateChanged(gen3, "AA:BB:CC:DD:EE:11", SetupSessionState.BOND_NONE, -1, 8100L)
         );
     }
+
+    @Test
+    public void validatesCurrentPairConfirmationBeforeSelectionAndAddressMatching() {
+        SetupSessionState state = new SetupSessionState();
+        assertFalse(state.isCurrentPairConfirmation(state.getBondGeneration(), "aa:bb:cc:dd:ee:11"));
+
+        state.selectCandidate("aa:bb:cc:dd:ee:11", false, SetupScreen.PICK_PRIMARY);
+        long confirmGen = state.getBondGeneration();
+        assertFalse(state.isCurrentPairConfirmation(confirmGen, null));
+        assertFalse(state.isCurrentPairConfirmation(confirmGen, ""));
+        assertFalse(state.isCurrentPairConfirmation(confirmGen, "   "));
+        assertFalse(state.isCurrentPairConfirmation(confirmGen, "aa:bb:cc:dd:ee:22"));
+        assertTrue(state.isCurrentPairConfirmation(confirmGen, "  aa:bb:cc:dd:ee:11 "));
+        assertTrue(state.isCurrentPairConfirmation(confirmGen, "AA:BB:CC:DD:EE:11"));
+    }
+
+    @Test
+    public void rejectsStaleOrRepeatedPairConfirmationAndAllowsExplicitRetry() {
+        SetupSessionState state = new SetupSessionState();
+        state.selectCandidate("aa:bb:cc:dd:ee:11", false, SetupScreen.PICK_PRIMARY);
+        long gen1 = state.getBondGeneration();
+        assertTrue(state.isCurrentPairConfirmation(gen1, "aa:bb:cc:dd:ee:11"));
+
+        // Navigating back and re-selecting the same device invalidates the previous generation.
+        assertEquals(SetupScreen.PICK_PRIMARY, state.navigateBack());
+        assertFalse(state.isCurrentPairConfirmation(gen1, "aa:bb:cc:dd:ee:11"));
+        state.selectCandidate("aa:bb:cc:dd:ee:11", false, SetupScreen.PICK_PRIMARY);
+        long gen2 = state.getBondGeneration();
+        assertFalse(state.isCurrentPairConfirmation(gen1, "aa:bb:cc:dd:ee:11"));
+        assertTrue(state.isCurrentPairConfirmation(gen2, "AA:BB:CC:DD:EE:11"));
+
+        // Repeated confirmation after pairing starts is rejected.
+        long bondGen = state.beginBond("aa:bb:cc:dd:ee:11");
+        assertFalse(state.isCurrentPairConfirmation(gen2, "aa:bb:cc:dd:ee:11"));
+        assertFalse(state.isCurrentPairConfirmation(bondGen, "aa:bb:cc:dd:ee:11"));
+
+        // Explicit retry after returning to confirmation is accepted with the new generation.
+        assertEquals(SetupScreen.CONFIRM_PAIR, state.navigateBack());
+        long retryGen = state.getBondGeneration();
+        assertFalse(state.isCurrentPairConfirmation(gen2, "aa:bb:cc:dd:ee:11"));
+        assertFalse(state.isCurrentPairConfirmation(bondGen, "aa:bb:cc:dd:ee:11"));
+        assertTrue(state.isCurrentPairConfirmation(retryGen, "AA:BB:CC:DD:EE:11"));
+    }
 }
