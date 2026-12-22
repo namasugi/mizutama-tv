@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">水玉リモコン</string>
+    <string name="brand_name">水玉リモコン</string>
+
+    <string name="foot_close">閉じる</string>
+    <string name="foot_back">戻る</string>
+
+    <!-- Intro -->
+    <string name="intro_title">リモコンを探す</string>
+    <string name="intro_body">iPhoneで「機器を追加」を押し、\nペアリング待ちのままにしてください。</string>
+    <string name="intro_action">検索を始める</string>
+
+    <!-- Scanning -->
+    <string name="scan_title">検索中</string>
+    <string name="scan_body">iPhoneのペアリング画面を\n開いたままにしてください。\n見つかった機器：%1$d件</string>
+    <string name="scan_stop">検索を止める</string>
+
+    <!-- Pick primary -->
+    <string name="pick_title">リモコンを選ぶ</string>
+    <string name="pick_body">iPhoneに表示された「リモコン名」と\n同じ機器を選んでください。</string>
+    <string name="pick_all_devices">すべての機器を見る（%1$d）</string>
+    <string name="pick_rescan">もう一度探す</string>
+    <string name="pick_no_primary">リモコン名が見つからないときは\nすべての機器を確認してください。</string>
+
+    <!-- All devices -->
+    <string name="other_title">すべての機器</string>
+    <string name="other_body">%1$d / %2$d ページ（全%3$d件）</string>
+    <string name="other_empty">見つかった機器はありません。</string>
+    <string name="other_prev">前のページ</string>
+    <string name="other_next">次のページ</string>
+    <string name="device_unnamed">名前なし</string>
+    <string name="device_tag_hid">HID</string>
+    <string name="device_tag_paired">登録済</string>
+    <string name="device_tag_unconnectable">接続不可</string>
+    <string name="device_tag_id">識別 %1$s</string>
+    <string name="device_rssi">電波 %1$d dBm</string>
+    <string name="device_a11y">%1$s、%2$s、%3$s</string>
+    <string name="device_name_advertised">広告名</string>
+    <string name="device_name_cached">取得済名</string>
+    <string name="device_name_none">広告名なし</string>
+    <string name="device_hid_yes">HID広告あり</string>
+    <string name="device_hid_no">HID広告なし</string>
+
+    <!-- Confirm pair -->
+    <string name="confirm_title">ペア設定</string>
+    <string name="confirm_body">iPhoneの画面の\n「リモコン名」を確認してください。</string>
+    <string name="confirm_body_bonded">すでに登録済みの機器です。\nこのままキーを確認できます。</string>
+    <string name="confirm_body_unconnectable">現在ペア設定できません。\niPhoneのペアリング画面を開いて\nもう一度探してください。</string>
+    <string name="confirm_action">ペア設定を始める</string>
+    <string name="confirm_action_a11y">%1$s、%2$s とペア設定を始める</string>
+    <string name="confirm_action_check">キーを確認する</string>
+    <string name="confirm_meta_sep">・</string>
+
+    <!-- Pairing -->
+    <string name="pairing_title">ペア設定待ち</string>
+    <string name="pairing_body">テレビやiPhoneに確認画面が出たら、\n案内に従って完了してください。</string>
+    <string name="pairing_cancel">待機をやめる</string>
+
+    <!-- Pair succeeded but no new keyboard input yet -->
+    <string name="no_input_title">登録のみ完了</string>
+    <string name="no_input_body">ペア設定は完了しました。\nテレビのキーボード認識を\n待っています。</string>
+    <string name="no_input_key_test">キー確認を開く</string>
+    <string name="no_input_finish">閉じてホームで試す</string>
+
+    <!-- Key test -->
+    <string name="test_title">キーを確認</string>
+    <string name="test_body">iPhoneに「新着」が出たら選び、\n水玉リモコンの左右を押してください。</string>
+    <string name="test_body_recheck">登録済みの機器のため、同じ名前の\nキーボードを1つに絞れません。\n閉じてホームで操作を試してください。</string>
+    <string name="test_body_recheck_matched">登録済みの機器と同じ名前の\nキーボードのみ確認しています。\n左右を押してください。</string>
+    <string name="test_body_waiting">新しい入力機器がまだ見つかりません。\n既存リモコンの操作では完了しません。</string>
+    <string name="test_body_progress">新しい入力機器のキーを受信しました。\n同じ機器で左右の両方を押してください。</string>
+    <string name="test_left_label">左キー</string>
+    <string name="test_right_label">右キー</string>
+    <string name="test_received">受信済み</string>
+    <string name="test_waiting">待機中</string>
+    <string name="test_finish_home">閉じてホームで試す</string>
+
+    <!-- Done -->
+    <string name="done_title">左右キーを受信</string>
+    <string name="done_body">ホーム画面でも操作できるか\n試してください。</string>
+    <string name="done_action">設定を終える</string>
+
+    <!-- Issues -->
+    <string name="issue_unsupported_title">非対応のテレビ</string>
+    <string name="issue_unsupported_body">このテレビはBluetooth LEに\n対応していません。</string>
+
+    <string name="issue_bt_off_title">Bluetoothがオフ</string>
+    <string name="issue_bt_off_body">設定でBluetoothをオンにしてから\nもう一度検索してください。</string>
+
+    <string name="issue_adapter_stopped_title">Bluetoothが停止</string>
+    <string name="issue_adapter_stopped_body">Bluetoothが停止しました。\n設定を確認してやり直してください。</string>
+
+    <string name="issue_loc_off_title">位置情報がオフ</string>
+    <string name="issue_loc_off_body">Bluetooth機器を探すため、設定で\n位置情報をオンにしてください。</string>
+
+    <string name="issue_perm_scan_title">権限が必要です</string>
+    <string name="issue_perm_scan_body">リモコンを探すため、近くのデバイスの\n権限を許可してください。</string>
+
+    <string name="issue_perm_connect_title">権限が必要です</string>
+    <string name="issue_perm_connect_body">機器名の確認とペア設定のため、\nBluetooth接続を許可してください。</string>
+
+    <string name="issue_perm_loc_title">権限が必要です</string>
+    <string name="issue_perm_loc_body">Bluetooth機器を探すため、\n位置情報の権限を許可してください。</string>
+
+    <string name="issue_perm_perm_title">設定で許可</string>
+    <string name="issue_perm_perm_body">アプリ設定で権限を許可してから\nこの画面に戻ってください。</string>
+
+    <string name="issue_scan_failed_title">検索エラー</string>
+    <string name="issue_scan_failed_body">近くでやり直してください。\n（コード %1$d）</string>
+
+    <string name="issue_no_devices_title">見つかりません</string>
+    <string name="issue_no_devices_body">iPhoneで「機器を追加」を開いたまま、\nもう一度お試しください。</string>
+
+    <string name="issue_bond_failed_title">ペア設定エラー</string>
+    <string name="issue_bond_failed_body">ペア設定できませんでした。\niPhoneを待機にしてやり直してください。</string>
+
+    <string name="issue_bond_cancelled_title">ペア設定を中断</string>
+    <string name="issue_bond_cancelled_body">ペア設定がキャンセルされました。\n準備ができたらやり直してください。</string>
+
+    <string name="issue_bond_timeout_title">時間切れ</string>
+    <string name="issue_bond_timeout_body">時間内に終わりませんでした。\niPhoneとテレビを確認しやり直してください。</string>
+
+    <string name="issue_invalid_device_title">機器を利用できません</string>
+    <string name="issue_invalid_device_body">選んだ機器を利用できません。\nもう一度検索してください。</string>
+
+    <string name="issue_action_settings">設定を開く</string>
+    <string name="issue_action_retry">もう一度試す</string>
+    <string name="issue_action_search_again">もう一度探す</string>
+
+    <!-- Native reconnect assist (API 31+) -->
+    <string name="intro_reconnect_assist">再接続を助ける</string>
+    <string name="intro_reconnect_settings">再接続の設定</string>
+    <string name="intro_auto_update">アプリの自動更新</string>
+
+    <string name="reconnect_pick_title">対象の機器を選ぶ</string>
+    <string name="reconnect_pick_body">登録済みの機器から\n補助する相手を選んでください。</string>
+    <string name="reconnect_pick_page_body">%1$d / %2$d ページ（全%3$d件）</string>
+
+    <string name="reconnect_confirm_title">再接続を助ける</string>
+    <string name="reconnect_confirm_body">「%1$s」を見つけたら、\nテレビに一度だけ接続を促します。\nキー入力はテレビ本体が受け取ります。</string>
+    <string name="reconnect_confirm_enable">補助をオンにする</string>
+    <string name="reconnect_confirm_skip">今はしない</string>
+    <string name="reconnect_confirm_enable_a11y">%1$s の再接続補助をオンにする</string>
+
+    <string name="reconnect_on_title">再接続の補助はオン</string>
+    <string name="reconnect_on_body">この画面は閉じて大丈夫です。\niPhone の水玉リモコンで、左上の\n接続マークから状態を確認できます。</string>
+    <string name="reconnect_on_test_keys">左右キーを試す</string>
+    <string name="reconnect_on_disable">補助をオフにする</string>
+
+    <string name="reconnect_key_title">左右キーを確認</string>
+    <string name="reconnect_key_body">iPhone の「ボタン操作」が\nBluetooth になったら、十字キーの\n左と右を押してください。</string>
+    <string name="reconnect_key_body_recheck">登録済みの機器と同じ名前の\nキーボードを1つに絞れません。\n設定に戻るか、ホームで試してください。</string>
+    <string name="reconnect_key_body_unverified">対象の登録状態を確認できません。\n設定に戻るか、トップから\nやり直してください。</string>
+    <string name="reconnect_key_body_progress">対象のキーボードからキーを受信。\n同じ機器で左右の両方を押してください。</string>
+    <string name="reconnect_key_body_done">左右キーを同じ機器で確認しました。\nホーム画面でも操作できるか\n試してください。</string>
+    <string name="reconnect_key_back_settings">設定に戻る</string>
+
+    <string name="reconnect_off_title">再接続の補助はオフ</string>
+    <string name="reconnect_off_body">ペア設定と Wi-Fi の登録は残ります。\nテレビ本体の Bluetooth は\n引き続き使えます。</string>
+    <string name="reconnect_off_back_settings">設定に戻る</string>
+
+    <string name="reconnect_status_acl_only">テレビが接続したときだけ補助できます</string>
+    <string name="reconnect_status_bt_off">Bluetooth がオフのため、補助を一時停止中です</string>
+    <string name="reconnect_status_perm_missing">権限がオフのため、補助を一時停止中です</string>
+    <string name="reconnect_status_no_ble">このテレビは非対応のため、補助を使えません</string>
+    <string name="reconnect_status_unsupported_os">この Android 版は非対応です</string>
+    <string name="reconnect_status_requesting">接続を1回だけ確認しています</string>
+    <string name="reconnect_status_hid_only">機器を検出しました。入力は左右キーで確認できます</string>
+    <string name="reconnect_status_not_found">対象が見つかりませんでした</string>
+    <string name="reconnect_status_connect_failed">接続確認できませんでした</string>
+    <string name="reconnect_status_target_unbonded">ペア設定が解除されたためオフになりました</string>
+
+    <string name="reconnect_issue_unsupported_title">非対応のテレビ</string>
+    <string name="reconnect_issue_unsupported_body">この機能は Android 12 以降の\nBluetooth LE 対応テレビで使えます。</string>
+    <string name="reconnect_issue_bt_off_title">Bluetooth がオフ</string>
+    <string name="reconnect_issue_bt_off_body">設定で Bluetooth をオンにしてから\nもう一度お試しください。</string>
+    <string name="reconnect_issue_perm_title">権限が必要です</string>
+    <string name="reconnect_issue_perm_scan_body">再接続の補助には、近くのデバイスの\n権限が必要です。</string>
+    <string name="reconnect_issue_perm_connect_body">登録済み機器の確認には、\nBluetooth 接続の権限が必要です。</string>
+    <string name="reconnect_issue_perm_perm_body">アプリ設定で権限を許可してから\nこの画面に戻ってください。</string>
+    <string name="reconnect_issue_empty_title">登録済み機器なし</string>
+    <string name="reconnect_issue_empty_body">対象の Bluetooth LE 機器が\n見つかりません。先にペア設定を\n行ってください。</string>
+    <string name="reconnect_issue_missing_title">対象が見つかりません</string>
+    <string name="reconnect_issue_missing_body">選んだ機器の登録が確認できません。\n一覧を更新して選び直してください。</string>
+
+    <string name="reconnect_target_tag">識別 %1$s</string>
+    <string name="reconnect_target_a11y">%1$s、識別 %2$s</string>
+</resources>

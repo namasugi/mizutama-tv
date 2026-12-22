@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Confirm / initial off screen -->
+    <string name="update_confirm_title">Auto Updates</string>
+    <string name="update_confirm_body">Checks for newer versions on this TV\nand updates when idle.\nTV permission may be needed.</string>
+    <string name="update_confirm_enable">Turn On Updates</string>
+    <string name="update_confirm_skip">Not Now</string>
+
+    <!-- Off screen -->
+    <string name="update_off_title">Updates Are Off</string>
+    <string name="update_off_body">Version %1$s\nAutomatic checks and downloads stop.\nYour remote keeps working normally.</string>
+    <string name="update_off_body_no_ver">Automatic checks and downloads stop.\nYour remote keeps working normally.</string>
+    <string name="update_off_setup">Set Up Updates</string>
+
+    <!-- On screen -->
+    <string name="update_on_title">Updates Are On</string>
+    <string name="update_on_body">Version %1$s\nChecks continue after closing.\nPermission steps appear here if needed.</string>
+    <string name="update_on_body_no_ver">Checks continue after closing.\nPermission steps appear here if needed.</string>
+    <string name="update_on_check_now">Check Now</string>
+    <string name="update_on_review">Review Update</string>
+    <string name="update_on_disable">Turn Off Updates</string>
+
+    <string name="update_note_current">You are on the latest version.</string>
+    <string name="update_note_error">Could not check right now. Try again.</string>
+    <string name="update_note_deferred_ver">Update %1$s is on hold.</string>
+    <string name="update_note_deferred">An update is waiting for review.</string>
+    <string name="update_note_perm_deferred">Install permission is still off.</string>
+
+    <!-- Checking / downloading / installing -->
+    <string name="update_checking_title">Checking</string>
+    <string name="update_checking_body">Version %1$s\nChecking for a newer version.\nPlease wait a moment.</string>
+    <string name="update_checking_body_no_ver">Checking for a newer version.\nPlease wait a moment.</string>
+
+    <string name="update_downloading_title">Downloading</string>
+    <string name="update_downloading_body">Downloading %1$s.\nYou may be asked to confirm.\nPairing stays saved.</string>
+    <string name="update_downloading_body_no_ver">Downloading the new version.\nYou may be asked to confirm.\nPairing stays saved.</string>
+
+    <string name="update_installing_title">Installing</string>
+    <string name="update_installing_body">Installing the update.\nIf a prompt appears, follow it.\nPairing stays saved.</string>
+
+    <!-- Ready & Need confirmation (downloads on continue) -->
+    <string name="update_ready_title">Review Update</string>
+    <string name="update_ready_body">Update %1$s is available.\nContinue to download and update.\nPairing stays saved.</string>
+    <string name="update_ready_body_no_ver">A newer version is available.\nContinue to download and update.\nPairing stays saved.</string>
+
+    <string name="update_need_confirm_title">Review Update</string>
+    <string name="update_need_confirm_body">Update %1$s is on hold.\nContinue to download the update.\nPairing stays saved.</string>
+    <string name="update_need_confirm_body_no_ver">This update is on hold.\nContinue to download the update.\nPairing stays saved.</string>
+
+    <string name="update_action_continue">Continue Update</string>
+    <string name="update_action_later">Later</string>
+
+    <!-- Need permission -->
+    <string name="update_perm_title">Permission Needed</string>
+    <string name="update_perm_body">Allow app installs to update.\nCheck the setting, then return here.\nYou may be asked to confirm later.</string>
+    <string name="update_perm_body_unavailable">Could not open the setting screen.\nCheck install permission in TV Settings,\nthen return here and try again.</string>
+    <string name="update_perm_open_settings">Open Settings</string>
+</resources>

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Confirm / initial off screen -->
+    <string name="update_confirm_title">アプリの自動更新</string>
+    <string name="update_confirm_body">このテレビで新しい版を確認し、\n使っていない時間に更新します。\nテレビの許可が必要な場合があります。</string>
+    <string name="update_confirm_enable">自動更新をオン</string>
+    <string name="update_confirm_skip">今はしない</string>
+
+    <!-- Off screen -->
+    <string name="update_off_title">自動更新はオフ</string>
+    <string name="update_off_body">バージョン %1$s\n自動での確認とダウンロードを止めます。\nリモコンはそのまま使えます。</string>
+    <string name="update_off_body_no_ver">自動での確認とダウンロードを止めます。\nリモコンはそのまま使えます。</string>
+    <string name="update_off_setup">自動更新を設定</string>
+
+    <!-- On screen -->
+    <string name="update_on_title">自動更新はオン</string>
+    <string name="update_on_body">バージョン %1$s\nこの画面を閉じても更新を確認します。\n許可が必要なときはここで案内します。</string>
+    <string name="update_on_body_no_ver">この画面を閉じても更新を確認します。\n許可が必要なときはここで案内します。</string>
+    <string name="update_on_check_now">今すぐ確認</string>
+    <string name="update_on_review">更新を確認</string>
+    <string name="update_on_disable">自動更新をオフ</string>
+
+    <string name="update_note_current">最新のバージョンです。</string>
+    <string name="update_note_error">今は確認できませんでした。</string>
+    <string name="update_note_deferred_ver">バージョン %1$s の更新を保留中です。</string>
+    <string name="update_note_deferred">新しい版の更新を保留中です。</string>
+    <string name="update_note_perm_deferred">インストール許可がオフです。</string>
+
+    <!-- Checking / downloading / installing -->
+    <string name="update_checking_title">確認中</string>
+    <string name="update_checking_body">バージョン %1$s\n新しい版を確認しています。\nしばらくお待ちください。</string>
+    <string name="update_checking_body_no_ver">新しい版を確認しています。\nしばらくお待ちください。</string>
+
+    <string name="update_downloading_title">ダウンロード中</string>
+    <string name="update_downloading_body">%1$s をダウンロード中です。\n確認を求められる場合があります。\nペア設定は残ります。</string>
+    <string name="update_downloading_body_no_ver">新しい版を取得しています。\n確認を求められる場合があります。\nペア設定は残ります。</string>
+
+    <string name="update_installing_title">更新中</string>
+    <string name="update_installing_body">更新を進めています。\n画面が出たら案内に従ってください。\nペア設定は残ります。</string>
+
+    <!-- Ready & Need confirmation (downloads on continue) -->
+    <string name="update_ready_title">更新の確認</string>
+    <string name="update_ready_body">新しい版 %1$s があります。\n続けると取得して更新を進めます。\nペア設定は残ります。</string>
+    <string name="update_ready_body_no_ver">新しい版があります。\n続けると取得して更新を進めます。\nペア設定は残ります。</string>
+
+    <string name="update_need_confirm_title">更新の確認</string>
+    <string name="update_need_confirm_body">%1$s への更新を保留中です。\n続けるとダウンロードします。\nペア設定は残ります。</string>
+    <string name="update_need_confirm_body_no_ver">更新を保留中です。\n続けるとダウンロードします。\nペア設定は残ります。</string>
+
+    <string name="update_action_continue">更新を続ける</string>
+    <string name="update_action_later">あとで</string>
+
+    <!-- Need permission -->
+    <string name="update_perm_title">許可が必要です</string>
+    <string name="update_perm_body">水玉リモコンからのインストールを\nテレビの設定で許可してください。\n設定後はこの画面に戻ってください。</string>
+    <string name="update_perm_body_unavailable">設定画面を開けませんでした。\nテレビの設定で許可を確認してから\n戻ってやり直してください。</string>
+    <string name="update_perm_open_settings">許可の設定を開く</string>
+</resources>

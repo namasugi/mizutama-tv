@@ -1,0 +1,32 @@
+# Local IDE and build output
+.gradle/
+.idea/
+**/build/
+.externalNativeBuild/
+.cxx/
+*.iml
+local.properties
+.DS_Store
+__pycache__/
+*.py[cod]
+
+# Release outputs and private configuration
+*.apk
+*.apks
+*.aab
+*.idsig
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+*.der
+key.properties
+keystore.properties
+signing.properties
+.env
+.env.*
+/out/
+/releases/
+/private/

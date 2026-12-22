@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Mizutama</string>
+    <string name="brand_name">Mizutama</string>
+
+    <string name="foot_close">Close</string>
+    <string name="foot_back">Back</string>
+
+    <!-- Intro -->
+    <string name="intro_title">Find Remote</string>
+    <string name="intro_body">Tap \"Add Device\" on your iPhone\nand leave it waiting to pair.</string>
+    <string name="intro_action">Start Search</string>
+
+    <!-- Scanning -->
+    <string name="scan_title">Searching</string>
+    <string name="scan_body">Keep the pairing screen open\non your iPhone.\nFound: %1$d</string>
+    <string name="scan_stop">Stop Search</string>
+
+    <!-- Pick primary -->
+    <string name="pick_title">Choose Remote</string>
+    <string name="pick_body">Choose the device matching the\nremote name on your iPhone.</string>
+    <string name="pick_all_devices">View all devices (%1$d)</string>
+    <string name="pick_rescan">Search again</string>
+    <string name="pick_no_primary">If the remote name is not listed,\ncheck all devices or search again.</string>
+
+    <!-- All devices -->
+    <string name="other_title">All Devices</string>
+    <string name="other_body">Page %1$d / %2$d (%3$d total)</string>
+    <string name="other_empty">No devices were found.</string>
+    <string name="other_prev">Prev page</string>
+    <string name="other_next">Next page</string>
+    <string name="device_unnamed">Unnamed device</string>
+    <string name="device_tag_hid">HID</string>
+    <string name="device_tag_paired">Paired</string>
+    <string name="device_tag_unconnectable">Unavailable</string>
+    <string name="device_tag_id">ID %1$s</string>
+    <string name="device_rssi">Signal %1$d dBm</string>
+    <string name="device_a11y">%1$s, %2$s, %3$s</string>
+    <string name="device_name_advertised">Advertised</string>
+    <string name="device_name_cached">Cached</string>
+    <string name="device_name_none">No name</string>
+    <string name="device_hid_yes">HID</string>
+    <string name="device_hid_no">No HID</string>
+
+    <!-- Confirm pair -->
+    <string name="confirm_title">Pair Device</string>
+    <string name="confirm_body">Check the remote name on your\niPhone screen before pairing.</string>
+    <string name="confirm_body_bonded">This device is already paired.\nYou can check keys now.</string>
+    <string name="confirm_body_unconnectable">Cannot pair right now.\nKeep pairing open on your iPhone\nand search again.</string>
+    <string name="confirm_action">Start Pairing</string>
+    <string name="confirm_action_a11y">Pair with %1$s, %2$s</string>
+    <string name="confirm_action_check">Check Keys</string>
+    <string name="confirm_meta_sep"> · </string>
+
+    <!-- Pairing -->
+    <string name="pairing_title">Pairing</string>
+    <string name="pairing_body">Confirm the dialog on the TV\nor iPhone to finish pairing.</string>
+    <string name="pairing_cancel">Stop waiting</string>
+
+    <!-- Pair succeeded but no new keyboard input yet -->
+    <string name="no_input_title">Paired Only</string>
+    <string name="no_input_body">Pairing is done.\nWaiting for the TV to recognize\nthe keyboard.</string>
+    <string name="no_input_key_test">Open key check</string>
+    <string name="no_input_finish">Close and try on Home</string>
+
+    <!-- Key test -->
+    <string name="test_title">Check Keys</string>
+    <string name="test_body">Select \"New\" on your iPhone\nwhen it appears, then press\nLeft and Right.</string>
+    <string name="test_body_recheck">Could not match one paired\nkeyboard uniquely here.\nClose and try on Home.</string>
+    <string name="test_body_recheck_matched">Checking only the matching\npaired keyboard. Press Left\nand Right to test.</string>
+    <string name="test_body_waiting">No new input device detected yet.\nExisting remotes will not finish this.</string>
+    <string name="test_body_progress">Received from a new input device.\nPress Left and Right on the same one.</string>
+    <string name="test_left_label">Left key</string>
+    <string name="test_right_label">Right key</string>
+    <string name="test_received">received</string>
+    <string name="test_waiting">waiting</string>
+    <string name="test_finish_home">Close and try on Home</string>
+
+    <!-- Done -->
+    <string name="done_title">Keys Received</string>
+    <string name="done_body">Try navigating on the\nHome screen too.</string>
+    <string name="done_action">Finish Setup</string>
+
+    <!-- Issues -->
+    <string name="issue_unsupported_title">Not Supported</string>
+    <string name="issue_unsupported_body">Bluetooth LE is not supported\non this TV.</string>
+
+    <string name="issue_bt_off_title">Bluetooth Is Off</string>
+    <string name="issue_bt_off_body">Turn on Bluetooth in settings,\nthen search again.</string>
+
+    <string name="issue_adapter_stopped_title">Bluetooth Stopped</string>
+    <string name="issue_adapter_stopped_body">Bluetooth stopped unexpectedly.\nCheck settings and try again.</string>
+
+    <string name="issue_loc_off_title">Location Is Off</string>
+    <string name="issue_loc_off_body">Turn on Location in settings\nto search for Bluetooth devices.</string>
+
+    <string name="issue_perm_scan_title">Permission Needed</string>
+    <string name="issue_perm_scan_body">Allow Nearby Devices permission\nto search for your remote.</string>
+
+    <string name="issue_perm_connect_title">Permission Needed</string>
+    <string name="issue_perm_connect_body">Allow Bluetooth permission\nto read names and pair.</string>
+
+    <string name="issue_perm_loc_title">Location Needed</string>
+    <string name="issue_perm_loc_body">Allow Location permission\nto search for Bluetooth devices.</string>
+
+    <string name="issue_perm_perm_title">Allow in Settings</string>
+    <string name="issue_perm_perm_body">Open app settings, allow the\npermission, then return here.</string>
+
+    <string name="issue_scan_failed_title">Search Failed</string>
+    <string name="issue_scan_failed_body">Move closer and try again.\n(Code %1$d)</string>
+
+    <string name="issue_no_devices_title">None Found</string>
+    <string name="issue_no_devices_body">No devices responded. Keep\n\"Add Device\" open on your iPhone.</string>
+
+    <string name="issue_bond_failed_title">Pairing Failed</string>
+    <string name="issue_bond_failed_body">Could not pair with this device.\nKeep your iPhone ready and retry.</string>
+
+    <string name="issue_bond_cancelled_title">Pairing Stopped</string>
+    <string name="issue_bond_cancelled_body">Pairing was cancelled.\nTry again when ready.</string>
+
+    <string name="issue_bond_timeout_title">Timed Out</string>
+    <string name="issue_bond_timeout_body">Pairing took too long.\nCheck both screens and retry.</string>
+
+    <string name="issue_invalid_device_title">Device Unavailable</string>
+    <string name="issue_invalid_device_body">This device is unavailable.\nSearch again to refresh.</string>
+
+    <string name="issue_action_settings">Open Settings</string>
+    <string name="issue_action_retry">Try Again</string>
+    <string name="issue_action_search_again">Search Again</string>
+
+    <!-- Native reconnect assist (API 31+) -->
+    <string name="intro_reconnect_assist">Reconnect Assist</string>
+    <string name="intro_reconnect_settings">Reconnect Settings</string>
+    <string name="intro_auto_update">Auto Updates</string>
+
+    <string name="reconnect_pick_title">Choose Device</string>
+    <string name="reconnect_pick_body">Choose a paired device\nto assist with reconnecting.</string>
+    <string name="reconnect_pick_page_body">Page %1$d / %2$d (%3$d total)</string>
+
+    <string name="reconnect_confirm_title">Reconnect Assist</string>
+    <string name="reconnect_confirm_body">When \"%1$s\" is found,\nthe TV tries connecting once.\nKeys still go to the TV.</string>
+    <string name="reconnect_confirm_enable">Turn On Assist</string>
+    <string name="reconnect_confirm_skip">Not Now</string>
+    <string name="reconnect_confirm_enable_a11y">Turn on reconnect assist for %1$s</string>
+
+    <string name="reconnect_on_title">Assist Is On</string>
+    <string name="reconnect_on_body">You can close this screen.\nCheck the connection mark at\nthe top left on your iPhone.</string>
+    <string name="reconnect_on_test_keys">Test Left &amp; Right</string>
+    <string name="reconnect_on_disable">Turn Off Assist</string>
+
+    <string name="reconnect_key_title">Check Left &amp; Right</string>
+    <string name="reconnect_key_body">Once Button Mode on your iPhone\nuses Bluetooth, press Left and\nRight on the D-pad.</string>
+    <string name="reconnect_key_body_recheck">Could not uniquely match one\npaired keyboard by name.\nGo back or try on Home.</string>
+    <string name="reconnect_key_body_unverified">Cannot verify the selected device.\nGo back to Settings or retry\nfrom the top screen.</string>
+    <string name="reconnect_key_body_progress">Key received from target keyboard.\nPress both Left and Right on it.</string>
+    <string name="reconnect_key_body_done">Both Left and Right confirmed.\nTry navigating on the Home\nscreen as well.</string>
+    <string name="reconnect_key_back_settings">Back to Settings</string>
+
+    <string name="reconnect_off_title">Assist Is Off</string>
+    <string name="reconnect_off_body">Pairing and Wi-Fi stay saved.\nThe TV\'s built-in Bluetooth\ncontinues to work normally.</string>
+    <string name="reconnect_off_back_settings">Back to Settings</string>
+
+    <string name="reconnect_status_acl_only">Assists only when the TV connects</string>
+    <string name="reconnect_status_bt_off">Paused because Bluetooth is off</string>
+    <string name="reconnect_status_perm_missing">Paused because permission is off</string>
+    <string name="reconnect_status_no_ble">Not supported on this TV</string>
+    <string name="reconnect_status_unsupported_os">Not supported on this Android version</string>
+    <string name="reconnect_status_requesting">Checking connection once</string>
+    <string name="reconnect_status_hid_only">Device found. Press Left &amp; Right to check</string>
+    <string name="reconnect_status_not_found">Target device was not found</string>
+    <string name="reconnect_status_connect_failed">Could not confirm connection</string>
+    <string name="reconnect_status_target_unbonded">Turned off because device was unpaired</string>
+
+    <string name="reconnect_issue_unsupported_title">Not Supported</string>
+    <string name="reconnect_issue_unsupported_body">This feature requires Android 12\nor newer with Bluetooth LE.</string>
+    <string name="reconnect_issue_bt_off_title">Bluetooth Is Off</string>
+    <string name="reconnect_issue_bt_off_body">Turn on Bluetooth in settings,\nthen try again.</string>
+    <string name="reconnect_issue_perm_title">Permission Needed</string>
+    <string name="reconnect_issue_perm_scan_body">Allow Nearby Devices permission\nto use reconnect assist.</string>
+    <string name="reconnect_issue_perm_connect_body">Allow Bluetooth permission to\ncheck paired devices.</string>
+    <string name="reconnect_issue_perm_perm_body">Open app settings, allow the\npermission, then return here.</string>
+    <string name="reconnect_issue_empty_title">No Paired Devices</string>
+    <string name="reconnect_issue_empty_body">No eligible paired Bluetooth LE\ndevices were found. Pair your\nremote first.</string>
+    <string name="reconnect_issue_missing_title">Device Unavailable</string>
+    <string name="reconnect_issue_missing_body">The selected device is no longer\npaired. Refresh the list and\nchoose again.</string>
+
+    <string name="reconnect_target_tag">ID %1$s</string>
+    <string name="reconnect_target_a11y">%1$s, ID %2$s</string>
+</resources>

@@ -1,0 +1,173 @@
+plugins {
+    id 'com.android.application'
+}
+
+def directEnabled = false
+if (project.hasProperty('mizutamaDirect')) {
+    def rawDirect = project.property('mizutamaDirect')
+    if ('true'.equals(rawDirect)) {
+        directEnabled = true
+    } else if ('false'.equals(rawDirect)) {
+        directEnabled = false
+    } else {
+        throw new GradleException('mizutamaDirect must be true or false')
+    }
+}
+
+def hasUpdateBase = project.hasProperty('mizutamaUpdateBase')
+def hasGitHubRepo = project.hasProperty('mizutamaGitHubRepo')
+if (!directEnabled && hasUpdateBase) {
+    throw new GradleException('mizutamaUpdateBase requires -PmizutamaDirect=true')
+}
+if (!directEnabled && hasGitHubRepo) {
+    throw new GradleException('mizutamaGitHubRepo requires -PmizutamaDirect=true')
+}
+if (hasUpdateBase && hasGitHubRepo) {
+    throw new GradleException('mizutamaUpdateBase and mizutamaGitHubRepo cannot be used together')
+}
+if (directEnabled && !hasUpdateBase && !hasGitHubRepo) {
+    throw new GradleException('mizutamaDirect=true requires exactly one of -PmizutamaGitHubRepo=OWNER/REPO or -PmizutamaUpdateBase=https://<lowercase-fqdn>/mizutama/tv/')
+}
+
+def validateGitHubRepo = { Object raw ->
+    String err = 'mizutamaGitHubRepo must be a valid OWNER/REPO'
+    if (!(raw instanceof String)) {
+        throw new GradleException(err)
+    }
+    String value = (String) raw
+    boolean ok = !value.isEmpty() && value.length() <= 140
+    for (int i = 0; ok && i < value.length(); i++) {
+        char ch = value.charAt(i)
+        if (ch < 0x21 || ch > 0x7E) {
+            ok = false
+        }
+    }
+    if (ok) {
+        int slash = value.indexOf('/')
+        ok = slash > 0 && slash < value.length() - 1 && value.indexOf('/', slash + 1) < 0
+        if (ok) {
+            String owner = value.substring(0, slash)
+            String repo = value.substring(slash + 1)
+            def ownerPattern = java.util.regex.Pattern.compile('\\A[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?\\z')
+            def repoPattern = java.util.regex.Pattern.compile('\\A[A-Za-z0-9._-]{1,100}\\z')
+            ok = ownerPattern.matcher(owner).matches()
+                    && repoPattern.matcher(repo).matches()
+                    && !'.'.equals(repo)
+                    && !'..'.equals(repo)
+                    && !repo.toLowerCase(java.util.Locale.ROOT).endsWith('.git')
+        }
+    }
+    if (!ok) {
+        throw new GradleException(err)
+    }
+    return value
+}
+
+def validateUpdateBase = { Object raw ->
+    String err = 'mizutamaUpdateBase must be a valid https://<lowercase-fqdn>/mizutama/tv/ URL'
+    if (!(raw instanceof String)) {
+        throw new GradleException(err)
+    }
+    String value = (String) raw
+    boolean ok = !value.isEmpty() && value.length() <= 256 && value.startsWith('https://')
+            && !value.contains('\\') && !value.contains('?') && !value.contains('#')
+    for (int i = 0; ok && i < value.length(); i++) {
+        char ch = value.charAt(i)
+        if (ch < 0x21 || ch > 0x7E) {
+            ok = false
+        }
+    }
+    if (ok) {
+        String rest = value.substring('https://'.length())
+        int slash = rest.indexOf('/')
+        String host = slash > 0 ? rest.substring(0, slash) : ''
+        ok = slash > 0 && '/mizutama/tv/'.equals(rest.substring(slash))
+                && host.length() <= 253
+                && !host.contains('@') && !host.contains(':')
+                && !host.contains('[') && !host.contains(']')
+        if (ok) {
+            String[] labels = host.split('\\.', -1)
+            def labelPattern = ~/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?/
+            ok = labels.length >= 2
+            for (int i = 0; ok && i < labels.length; i++) {
+                ok = labelPattern.matcher(labels[i]).matches()
+            }
+            if (ok) {
+                String tld = labels[labels.length - 1]
+                ok = tld.length() >= 2 && (tld.matches('[a-z]+') || tld.startsWith('xn--'))
+            }
+        }
+    }
+    if (!ok) {
+        throw new GradleException(err)
+    }
+    return value
+}
+
+def resolvedUpdateBase = null
+if (directEnabled) {
+    if (hasGitHubRepo) {
+        String repo = validateGitHubRepo(project.property('mizutamaGitHubRepo'))
+        resolvedUpdateBase = 'https://github.com/' + repo + '/releases/'
+    } else if (hasUpdateBase) {
+        resolvedUpdateBase = validateUpdateBase(project.property('mizutamaUpdateBase'))
+    }
+}
+
+android {
+    namespace 'com.tamako.mizutama.tv'
+    compileSdk 35
+    buildToolsVersion '34.0.0'
+
+    defaultConfig {
+        applicationId 'com.tamako.mizutama.tv'
+        minSdk 23
+        targetSdk 35
+        versionCode 2
+        versionName '1.1'
+    }
+
+    if (directEnabled) {
+        flavorDimensions 'distribution'
+        productFlavors {
+            direct {
+                dimension 'distribution'
+                minSdk 31
+                manifestPlaceholders = [mizutamaUpdateBase: resolvedUpdateBase]
+            }
+        }
+    } else {
+        sourceSets {
+            main {
+                java.srcDir 'src/offline/java'
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+        debug {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    buildFeatures {
+        buildConfig false
+    }
+}
+
+dependencies {
+    // No external libraries. Pure Java + Android SDK only.
+    // Reuse JUnit 4 jars bundled with the local Gradle 8.11.1 distribution for offline unit tests.
+    testImplementation files(
+        new File(gradle.gradleHomeDir, 'lib/junit-4.13.2.jar'),
+        new File(gradle.gradleHomeDir, 'lib/hamcrest-core-1.3.jar')
+    )
+}
